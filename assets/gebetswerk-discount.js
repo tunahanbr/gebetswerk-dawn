@@ -11,6 +11,7 @@
   }
 
   function updateDiscount(code, source) {
+    if (window.gwCartMutation) return Promise.resolve();
     var updateUrl = source.dataset.discountUpdateUrl || '/cart/update.js';
     var discountDetails = source.closest ? source.closest('details') : null;
     var wasOpen = discountDetails ? discountDetails.open : false;
@@ -42,7 +43,7 @@
 
   function refreshCartDrawer(wasOpen) {
     var drawer = document.querySelector('cart-drawer');
-    if (!drawer || typeof drawer.renderContents !== 'function') {
+    if (document.getElementById('gw-cart-page') || !drawer || typeof drawer.renderContents !== 'function') {
       /* Auf der normalen Warenkorb-Seite bleibt der bestehende Seiten-Refresh
          als Fallback aktiv; im Drawer wird nur dessen Inhalt ersetzt. */
       window.location.reload();

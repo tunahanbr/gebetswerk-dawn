@@ -136,7 +136,7 @@
             "tooltip": "Wir verschließen deinen Gebetsteppich mit einer hochwertigen Satinschleife, sodass er geschenkfertig bei dir oder direkt beim Beschenkten ankommt.",
             "field_key": "Geschenkverpackung",
             "default_checked": false,
-            "surcharge_cents": 199,
+            "surcharge_cents": 290,
             "addon_variant_id": 53088151601488
           }
         },
@@ -149,7 +149,7 @@
             "tooltip": "Deine Bestellung wird sofort und vor allen regulären Bestellungen bearbeitet. Dadurch verkürzt sich die Lieferzeit deutlich. Das genaue Zustelldatum hängt zusätzlich vom Versanddienstleister ab.",
             "field_key": "Expressanfertigung",
             "default_checked": false,
-            "surcharge_cents": 999,
+            "surcharge_cents": 990,
             "addon_variant_id": 53197786054992
           }
         },
@@ -184,7 +184,7 @@
           "type": "accordion",
           "settings": {
             "title": "Lieferung & Rückgabe",
-            "content": "<p><strong>Versandkosten:</strong> Österreich/Deutschland pauschal 4,99€ ab 80 € Bestellwert kostenlos. Das voraussichtliche Lieferdatum siehst du oben.</p><p>Zu Stoßzeiten wie Ramadan oder Eid kann es vereinzelt zu längeren Bearbeitungszeiten kommen – mit der <strong>Expressanfertigung</strong> starten wir sofort.</p><p><strong>Rücktritt:</strong> Nicht personalisierte Artikel kannst du innerhalb von 14 Tagen widerrufen. Personalisierte Produkte werden eigens für dich angefertigt – hier besteht kein gesetzliches Rücktrittsrecht. Gesetzliche Gewährleistungsrechte bleiben unberührt. Bitte prüfe deine Angaben vor dem Kauf sorgfältig.</p>"
+            "content": "<p><strong>Versandkosten:</strong> Versand nach Österreich und Deutschland: 4,99 €. Kostenlos ab 40 € Warenwert. Das voraussichtliche Lieferdatum siehst du oben.</p><p>Zu Stoßzeiten wie Ramadan oder Eid kann es vereinzelt zu längeren Bearbeitungszeiten kommen – mit der <strong>Expressanfertigung</strong> starten wir sofort.</p><p><strong>Rücktritt:</strong> Nicht personalisierte Artikel kannst du innerhalb von 14 Tagen widerrufen. Personalisierte Produkte werden eigens für dich angefertigt – hier besteht kein gesetzliches Rücktrittsrecht. Gesetzliche Gewährleistungsrechte bleiben unberührt. Bitte prüfe deine Angaben vor dem Kauf sorgfältig.</p>"
           }
         },
         "acc-hint": {
@@ -274,8 +274,8 @@
         "delivery_sat_delivery": true,
         "addon_product": "aufpreise",
         "price_name1": 1000,
-        "price_name2": 1500,
-        "price_symbol": 400,
+        "price_name2": 1000,
+        "price_symbol": 390,
         "addon_name1_variant_id": 53088151535952,
         "addon_name2_variant_id": 53088151568720,
         "addon_symbol_variant_id": 53088243745104

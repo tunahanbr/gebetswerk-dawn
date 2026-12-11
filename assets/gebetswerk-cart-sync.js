@@ -49,9 +49,16 @@
   };
 
   let syncing = false;
+  let syncPromise = null;
 
-  async function syncAddons() {
-    if (syncing) return;
+  function syncAddons() {
+    if (window.gwCartMutation) return Promise.resolve();
+    if (syncPromise) return syncPromise;
+    syncPromise = performSync().finally(() => { syncPromise = null; });
+    return syncPromise;
+  }
+
+  async function performSync() {
     syncing = true;
     try {
       const cart = await fetch(CART_JS_URL).then(r => r.json());
@@ -121,7 +128,7 @@
   window.fetch = function () {
     const url = typeof arguments[0] === 'string' ? arguments[0] : (arguments[0] && arguments[0].url) || '';
     const p = origFetch.apply(this, arguments);
-    if (/\/cart\/(change|update|add)/.test(url) && !syncing) {
+    if (/\/cart\/(change|update|add)/.test(url) && !syncing && !window.gwCartMutation) {
       p.then(function () { setTimeout(syncAddons, 100); }).catch(function () {});
     }
     return p;

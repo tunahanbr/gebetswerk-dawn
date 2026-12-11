@@ -1500,14 +1500,38 @@
         "type": "number",
         "id": "free_shipping_de_threshold_cents",
         "label": "Kostenloser Versand ab (DE & AT)",
-        "default": 8000,
-        "info": "Betrag in Cent. Darunter 4,99 € Versand. Beispiel: 8000 = 80,00 €. Die tatsächlichen Versandtarife musst du zusätzlich im Shopify-Admin unter Versand einrichten."
+        "default": 4000,
+        "info": "Betrag in Cent. Darunter 4,99 € Versand. Beispiel: 4000 = 40,00 €. Die tatsächlichen Versandtarife musst du zusätzlich im Shopify-Admin unter Versand einrichten."
+      },
+      {
+        "type": "product",
+        "id": "upsell_rug_product",
+        "label": "Upselling: Gebetsteppich",
+        "info": "Leer = Produkt mit Handle gebetsteppich. Nur zu diesem Produkt werden Extras empfohlen."
+      },
+      {
+        "type": "product",
+        "id": "upsell_beads_product",
+        "label": "Upselling: Gebetskette",
+        "info": "Leer = Produkt mit Handle gebetskette. Preise, Farben und Bestand kommen direkt aus Shopify."
+      },
+      {
+        "type": "product",
+        "id": "upsell_surcharge_product",
+        "label": "Upselling: Aufpreise-Produkt",
+        "info": "Leer = Produkt mit Handle aufpreise."
+      },
+      {
+        "type": "number",
+        "id": "upsell_gift_variant_id",
+        "label": "Upselling: Variant-ID der Geschenkschleife",
+        "default": 53088151601488
       },
       {
         "type": "textarea",
         "id": "shipping_countries_info",
         "label": "Versandkosten je Land",
-        "default": "Deutschland: 4,99 € — kostenlos ab 80 €\nÖsterreich: kostenlos",
+        "default": "Deutschland: 4,99 € — kostenlos ab 40 €\nÖsterreich: 4,99 € — kostenlos ab 40 €",
         "info": "Eine Zeile pro Land, Format „Land: Kosten“. Wird im Warenkorb und im Warenkorb-Drawer unter „Versandkosten je Land“ angezeigt, da das Zielland erst im Checkout bekannt ist. Muss zu den Versandtarifen im Shopify-Admin passen."
       },
       {
@@ -1539,7 +1563,7 @@
         "type": "text",
         "id": "hidden_product_handles",
         "label": "Produkt-Handles (durch Komma getrennt)",
-        "default": "aufpreise,gebetsketten",
+        "default": "aufpreise,gebetskette",
         "info": "Der Handle ist der letzte Teil der Produkt-URL, z. B. 'aufpreise' bei /products/aufpreise. Leer lassen, um die Umleitung zu deaktivieren."
       }
     ]

@@ -1,0 +1,26 @@
+{%- liquid
+  assign threshold = settings.free_shipping_de_threshold_cents | default: 4000 | plus: 0 | at_least: 1
+  assign beads_product = settings.upsell_beads_product | default: all_products['gebetskette']
+  assign rug_product = settings.upsell_rug_product | default: all_products['gebetsteppich']
+  assign surcharge_product = settings.upsell_surcharge_product | default: all_products['aufpreise']
+  assign gift_id = settings.upsell_gift_variant_id | default: 53088151601488 | plus: 0
+  assign gift_variant = nil
+  for variant in surcharge_product.variants
+    if variant.id == gift_id
+      assign gift_variant = variant
+    endif
+  endfor
+-%}
+
+  {
+    "cart": {{ cart | json }},
+    "threshold": {{ threshold | json }},
+    "currency": {{ cart.currency.iso_code | json }},
+    "rugProductId": {{ rug_product.id | json }},
+    "beadsProductId": {{ beads_product.id | json }},
+    "beads": [{% for variant in beads_product.variants %}{% render 'gw-upsell-variant', variant: variant %}{% unless forloop.last %},{% endunless %}{% endfor %}],
+    "gift": {% if gift_variant %}{% render 'gw-upsell-variant', variant: gift_variant %}{% else %}null{% endif %},
+    "componentGroups": [{% for item in cart.items %}{"parentKey": {{ item.key | json }}, "components": [{% for component in item.item_components %}{"key": {{ component.key | json }}, "variant_id": {{ component.variant_id | json }}, "product_id": {{ component.product_id | json }}, "quantity": {{ component.quantity | json }}, "properties": {% render 'gw-cart-properties-json', properties: component.properties %}}{% unless forloop.last %},{% endunless %}{% endfor %}]}{% unless forloop.last %},{% endunless %}{% endfor %}],
+    "discounts": [{% for discount in cart.cart_level_discount_applications %}{"value_type": {{ discount.value_type | json }}, "value": {{ discount.value | json }}, "target_type": {{ discount.target_type | json }}, "target_selection": {{ discount.target_selection | json }}}{% unless forloop.last %},{% endunless %}{% endfor %}]
+  }
+  

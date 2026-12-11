@@ -1,0 +1,22 @@
+{%- comment -%} Shared by the cart page and drawer. Prices always come from Shopify. {%- endcomment -%}
+{%- liquid
+  assign threshold = settings.free_shipping_de_threshold_cents | default: 4000 | plus: 0 | at_least: 1
+  assign threshold_cents = threshold | modulo: 100
+  assign remaining = threshold | minus: cart.total_price | at_least: 0
+  assign progress = cart.total_price | times: 100 | divided_by: threshold | at_most: 100
+-%}
+{%- if cart.item_count > 0 -%}
+<gw-cart-upsell class="gw-upsell" data-context="{{ context | escape }}">
+  {%- if cart.currency.iso_code == 'EUR' -%}
+    <div class="gw-upsell__progress" role="progressbar" aria-label="Warenwert für kostenlosen Versand nach Österreich und Deutschland" aria-valuemin="0" aria-valuemax="{{ threshold | divided_by: 100.0 }}" aria-valuenow="{{ cart.total_price | at_most: threshold | divided_by: 100.0 }}">
+      <span style="width: {{ progress }}%"></span>
+    </div>
+    <p class="gw-upsell__shipping" role="status">{% if remaining > 0 %}Noch <strong>{{ remaining | money }}</strong> bis zum kostenlosen Versand.{% else %}<strong>Dein Versand ist kostenlos.</strong>{% endif %}</p>
+  {%- endif -%}
+  <div data-upsell-offer hidden></div>
+  <p class="gw-upsell__policy">Versand nach Österreich und Deutschland: 4,99 €. Kostenlos ab {% if threshold_cents == 0 %}{{ threshold | divided_by: 100 }} €{% else %}{{ threshold | money_without_currency }} €{% endif %} Warenwert.</p>
+  <p class="gw-upsell__error" role="alert" data-upsell-error hidden></p>
+  {%- capture upsell_data -%}{% render 'gw-upsell-data' %}{%- endcapture -%}
+  <script type="application/json" data-upsell-data>{{ upsell_data | replace: '<', '\u003c' }}</script>
+</gw-cart-upsell>
+{%- endif -%}

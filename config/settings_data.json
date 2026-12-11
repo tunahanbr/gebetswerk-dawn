@@ -121,7 +121,7 @@
     "cart_type": "drawer",
     "show_vendor": false,
     "show_cart_note": false,
-    "free_shipping_de_threshold_cents": 8000,
+    "free_shipping_de_threshold_cents": 4000,
     "cart_drawer_collection": "",
     "hidden_product_handles": "aufpreise,gebetskette",
     "content_for_index": [],
@@ -379,7 +379,7 @@
       "cart_type": "notification",
       "show_vendor": false,
       "show_cart_note": false,
-      "free_shipping_de_threshold_cents": 8000,
+      "free_shipping_de_threshold_cents": 4000,
       "cart_drawer_collection": ""
     }
   }

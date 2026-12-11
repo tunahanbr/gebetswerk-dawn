@@ -1,5 +1,5 @@
 {{ 'gebetswerk-cart-page.css' | asset_url | stylesheet_tag }}
-{%- assign free_shipping_de_threshold = settings.free_shipping_de_threshold_cents | default: 10000 | plus: 0 -%}
+{%- assign free_shipping_de_threshold = settings.free_shipping_de_threshold_cents | default: 4000 | plus: 0 -%}
 {%- if cart.item_count == 0 -%}
 
   {%- comment -%} ── Leerer Warenkorb ── {%- endcomment -%}
@@ -40,6 +40,12 @@
               {%- endif -%}
             {%- endfor -%}
             {%- if is_addon -%}{%- continue -%}{%- endif -%}
+            {%- assign display_quantity = item.quantity -%}
+            {%- for component in item.item_components -%}
+              {%- if component.product_id == item.product_id and component.variant_id == item.variant_id -%}
+                {%- assign display_quantity = component.quantity -%}
+              {%- endif -%}
+            {%- endfor -%}
             {%- assign item_ref = '' -%}
             {%- for p in item.properties -%}
               {%- if p.first == '_ref' -%}{%- assign item_ref = p.last -%}{%- endif -%}
@@ -105,7 +111,7 @@
                 <div class="gw-cart-item__actions">
                   <div class="gw-cart-qty" aria-label="Menge">
                     <button type="button" class="gw-cart-qty__btn" data-qty-change="-1" aria-label="Menge verringern">−</button>
-                    <span class="gw-cart-qty__val" aria-live="polite">{{ item.quantity }}</span>
+                    <span class="gw-cart-qty__val" aria-live="polite">{{ display_quantity }}</span>
                     <button type="button" class="gw-cart-qty__btn" data-qty-change="1" aria-label="Menge erhöhen">+</button>
                   </div>
                   <button type="button" class="gw-cart-item__remove" data-key="{{ item.key }}" aria-label="Entfernen">
@@ -137,7 +143,7 @@
               <span>{{ section.settings.shipping_label | default: 'Versand' }}</span>
               <span>
                 {%- if cart.total_price >= free_shipping_de_threshold -%}
-                  <span class="gw-cart-summary__free">{{ section.settings.shipping_free_label | default: 'Kostenlos 🎉' }}</span>
+                  <span class="gw-cart-summary__free">{{ section.settings.shipping_free_label | default: 'Kostenlos' }}</span>
                 {%- else -%}
                   {{ section.settings.shipping_price_text | default: 'Wird im Checkout berechnet' }}
                 {%- endif -%}
@@ -146,25 +152,7 @@
 
           </div>
 
-          {%- if cart.total_price < free_shipping_de_threshold -%}
-            {%- assign remaining = free_shipping_de_threshold | minus: cart.total_price -%}
-            {%- assign ship_pct = cart.total_price | times: 100 | divided_by: free_shipping_de_threshold | at_most: 100 -%}
-            {%- assign remaining_html = remaining | money | prepend: '<strong>' | append: '</strong>' -%}
-            {%- assign freeship_text = section.settings.freeship_remaining | default: 'Nur noch [Betrag] bis zum kostenlosen Versand.' -%}
-            <div class="gw-cart-summary__freeship">
-              <div class="gw-cart-summary__freeship-bar">
-                <div class="gw-cart-summary__freeship-fill" style="width:{{ ship_pct }}%"></div>
-              </div>
-              <p>{{ freeship_text | escape | replace: '[Betrag]', remaining_html }}</p>
-            </div>
-          {%- else -%}
-            <div class="gw-cart-summary__freeship gw-cart-summary__freeship--done">
-              <div class="gw-cart-summary__freeship-bar">
-                <div class="gw-cart-summary__freeship-fill" style="width:100%"></div>
-              </div>
-              <p>{{ section.settings.freeship_done | default: '🎉 Glückwunsch! Dein Versand ist kostenlos.' }}</p>
-            </div>
-          {%- endif -%}
+          {% render 'gw-cart-upsell', context: 'page' %}
 
           <details class="gw-cart-discount">
             <summary class="gw-cart-discount__label">Gutscheincode</summary>
@@ -258,19 +246,68 @@
      einem Aufruf setzen — danach neu laden, damit alle Preise aus Liquid
      konsistent neu berechnet werden. */
   async function updateGroup(key, ref, qty) {
-    const updates = { [key]: qty };
-    if (ref) {
-      const cart = await fetch(CART_JS_URL).then(r => r.json());
-      cart.items.forEach(item => {
-        if (isAddon(item) && item.properties._ref === ref) updates[item.key] = qty;
-      });
+    if (window.gwCartMutation) return;
+    await window.gwSyncAddons?.();
+    if (window.gwCartMutation) return;
+    window.gwCartMutation = true;
+    page.setAttribute('aria-busy', 'true');
+    const controls = [...page.querySelectorAll('button, a')].map(element => [element, element.inert]);
+    controls.forEach(([element]) => { element.inert = true; });
+    const request = async (url, body) => {
+      const response = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { Accept: 'text/html' } });
+      const data = await response.json();
+      if (!response.ok || data.errors || data.status >= 400) throw new Error('cart-request');
+      return data;
+    };
+    const dataUrl = '{{ routes.cart_url }}?view=gw-upsell-data';
+    const changeUrl = '{{ routes.cart_change_url }}.js';
+    const addUrl = '{{ routes.cart_add_url }}.js';
+    try {
+      const data = await request(dataUrl);
+      const components = data.componentGroups.find(group => group.parentKey === key)?.components || [];
+      if (components.length) {
+        const parent = data.cart.items.find(item => item.key === key);
+        const base = components.find(item => item.product_id === parent.product_id && item.variant_id === parent.variant_id);
+        if (!base?.properties?._ref) throw new Error('group-missing');
+        const oldItems = components.map(item => ({ id: item.variant_id, quantity: item.quantity, properties: item.properties }));
+        // This store's transform emits quantity=1 for the merged line. Rebuild the
+        // same components at the requested quantities; changing the merged count
+        // would multiply its prices instead of setting an absolute rug quantity.
+        await request(changeUrl, { id: key, quantity: 0 });
+        if (qty > 0) {
+          try {
+            await request(addUrl, { items: oldItems.map(item => ({ ...item, quantity: qty * item.quantity / base.quantity })) });
+          } catch (error) {
+            const partial = await request(dataUrl);
+            const group = partial.componentGroups.find(group => group.components.some(item => item.properties._ref === base.properties._ref));
+            if (group) await request(changeUrl, { id: group.parentKey, quantity: 0 });
+            await request(addUrl, { items: oldItems });
+            throw error;
+          }
+        }
+      } else {
+        const updates = { [key]: qty };
+        if (ref) data.cart.items.forEach(item => {
+          if (isAddon(item) && item.properties._ref === ref) updates[item.key] = qty;
+        });
+        await request(CART_UPDATE_URL, { updates });
+      }
+      location.reload();
+    } catch (error) {
+      let message = page.querySelector('[data-cart-group-error]');
+      if (!message) {
+        message = document.createElement('p');
+        message.dataset.cartGroupError = '';
+        message.setAttribute('role', 'alert');
+        page.querySelector('.gw-cart-summary__box').prepend(message);
+      }
+      message.textContent = 'Die Menge konnte nicht vollständig aktualisiert werden. Bitte lade den Warenkorb neu und prüfe deine Artikel.';
+      page.querySelectorAll('button').forEach(button => { button.disabled = false; });
+    } finally {
+      window.gwCartMutation = false;
+      page.removeAttribute('aria-busy');
+      controls.forEach(([element, inert]) => { element.inert = inert; });
     }
-    await fetch(CART_UPDATE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ updates })
-    });
-    location.reload();
   }
 
   page.addEventListener('click', e => {
@@ -310,7 +347,7 @@
     { "type": "text", "id": "shipping_label", "label": "Versand-Label", "default": "Versand" },
     { "type": "text", "id": "shipping_price_text", "label": "Versandkosten (Anzeige)", "default": "Wird im Checkout berechnet", "info": "Nur Anzeige — die echten Versandkosten kommen aus den Shopify-Versandeinstellungen. Das Zielland ist erst im Checkout bekannt." },
     { "type": "text", "id": "shipinfo_label", "label": "Label der Länder-Aufklappliste", "default": "Versandkosten je Land", "info": "Die Länder-Liste selbst pflegst du unter Theme-Einstellungen → Warenkorb → „Versandkosten je Land“" },
-    { "type": "text", "id": "shipping_free_label", "label": "Text bei kostenlosem Versand", "default": "Kostenlos 🎉" },
+    { "type": "text", "id": "shipping_free_label", "label": "Text bei kostenlosem Versand", "default": "Kostenlos" },
     { "type": "text", "id": "total_label", "label": "Gesamt-Label", "default": "Gesamt" },
     { "type": "text", "id": "tax_note", "label": "Steuer-Hinweis", "default": "inkl. MwSt." },
     { "type": "header", "content": "🚚 Kostenloser-Versand-Balken" },

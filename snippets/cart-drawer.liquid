@@ -76,6 +76,7 @@
           </span>
         </button>
       </div>
+      <div class="gw-drawer-scroll">
       <cart-drawer-items
         {% if cart == empty %}
           class=" is-empty"
@@ -259,7 +260,7 @@
                                   {{ 'products.product.price.sale_price' | t }}
                                 </span>
                                 <span class="price price--end">
-                                  {{ item.final_line_price | money }}
+                                  {{ gw_combined_price | money }}
                                 </span>
                               </div>
                             {%- else -%}
@@ -350,26 +351,7 @@
         <!-- Subtotals -->
 
         <div class="cart-drawer__footer" {{ block.shopify_attributes }}>
-          {%- assign gw_free_shipping_threshold = settings.free_shipping_de_threshold_cents | default: 8000 | plus: 0 -%}
-          {%- if cart != empty -%}
-            {%- if cart.total_price < gw_free_shipping_threshold -%}
-              {%- assign gw_ship_remaining = gw_free_shipping_threshold | minus: cart.total_price -%}
-              {%- assign gw_ship_pct = cart.total_price | times: 100 | divided_by: gw_free_shipping_threshold | at_most: 100 -%}
-              <div class="gw-drawer-freeship">
-                <div class="gw-drawer-freeship__bar">
-                  <div class="gw-drawer-freeship__fill" style="width:{{ gw_ship_pct }}%"></div>
-                </div>
-                <p>Nur noch <strong>{{ gw_ship_remaining | money }}</strong> bis zum <strong>kostenlosen Versand</strong>.</p>
-              </div>
-            {%- else -%}
-              <div class="gw-drawer-freeship gw-drawer-freeship--done">
-                <div class="gw-drawer-freeship__bar">
-                  <div class="gw-drawer-freeship__fill" style="width:100%"></div>
-                </div>
-                <p>🎉 Glückwunsch! Dein Versand ist <strong>kostenlos</strong>.</p>
-              </div>
-            {%- endif -%}
-          {%- endif -%}
+          {% render 'gw-cart-upsell', context: 'drawer' %}
           <details class="gw-drawer-discount">
             <summary class="gw-drawer-discount__label">Gutscheincode</summary>
             <div class="gw-drawer-discount__content">
@@ -395,6 +377,11 @@
             {%- endif -%}
           </div>
 
+        </div>
+      </div>
+      </div>
+
+      <div class="gw-drawer-checkout">
           <div class="totals" role="status">
             <h2 class="totals__total">{{ 'sections.cart.estimated_total' | t }}</h2>
             <p class="totals__total-value">{{ cart.total_price | money_with_currency }}</p>
@@ -439,8 +426,6 @@
               {%- endif -%}
             {%- endif -%}
           </small>
-        </div>
-
         <!-- CTAs -->
 
         <div class="cart__ctas" {{ block.shopify_attributes }}>

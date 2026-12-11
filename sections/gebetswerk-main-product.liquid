@@ -17,8 +17,8 @@
     unten sind nur Fallback für die Anzeige, solange nichts verknüpft ist.
   endcomment
   assign price_name1 = section.settings.price_name1 | default: 1000 | plus: 0
-  assign price_name2 = section.settings.price_name2 | default: 1500 | plus: 0
-  assign price_symbol = section.settings.price_symbol | default: 400 | plus: 0
+  assign price_name2 = section.settings.price_name2 | default: 1000 | plus: 0
+  assign price_symbol = section.settings.price_symbol | default: 390 | plus: 0
   assign addon_product = section.settings.addon_product
   if addon_product != blank
     for v in addon_product.variants
@@ -690,7 +690,7 @@
     },
     {
       "type": "paragraph",
-      "content": "Fallback-Preise in Cent (nur wenn kein Aufpreise-Produkt verknüpft ist): 1000 = €10,00 · 199 = €1,99"
+      "content": "Fallback-Preise in Cent (nur wenn kein Aufpreise-Produkt verknüpft ist): 1000 = €10,00 · 290 = €2,90"
     },
     {
       "type": "number",
@@ -702,13 +702,13 @@
       "type": "number",
       "id": "price_name2",
       "label": "Aufpreis: 2. Name (zusätzlich)",
-      "default": 1500
+      "default": 1000
     },
     {
       "type": "number",
       "id": "price_symbol",
       "label": "Aufpreis: Symbol",
-      "default": 400
+      "default": 390
     },
     {
       "type": "header",
@@ -727,7 +727,7 @@
     {
       "type": "number",
       "id": "addon_name2_variant_id",
-      "label": "Variant ID → 2. Name (€15)"
+      "label": "Variant ID → 2. Name (€10)"
     },
     {
       "type": "number",
@@ -758,7 +758,7 @@
           "type": "text",
           "id": "text",
           "label": "Text",
-          "default": "Österreich kostenlos · Deutschland kostenlos ab 100 €"
+          "default": "Versand nach Österreich und Deutschland: 4,99 €. Kostenlos ab 40 € Warenwert."
         }
       ]
     },
@@ -841,7 +841,7 @@
         { "type": "textarea", "id": "tooltip",       "label": "Info-Text hinter Fragezeichen (optional)", "info": "Zeigt ein ?-Symbol neben der Beschriftung. Beim Antippen erscheint dieser Text — z. B. was Expressanfertigung bedeutet." },
         { "type": "text",     "id": "field_key",     "label": "Schlüssel (Bestellung)",          "default": "Geschenkverpackung" },
         { "type": "checkbox", "id": "default_checked","label": "Standard: aktiviert",            "default": false },
-        { "type": "number",   "id": "surcharge_cents","label": "Aufpreis in Cent",               "default": 199, "info": "199 = €1,99" },
+        { "type": "number",   "id": "surcharge_cents","label": "Aufpreis in Cent",               "default": 290, "info": "290 = €2,90" },
         { "type": "number",   "id": "addon_variant_id","label": "Aufpreis-Variant ID",           "default": 0, "info": "Shopify-Variant-ID des Aufpreis-Produkts (z.B. aus 'Aufpreise'-Produkt)" }
       ]
     },
@@ -951,7 +951,7 @@
   "presets": [{
     "name": "Produktseite",
     "blocks": [
-      { "type": "shipping_row", "settings": { "icon": "truck",   "text": "Österreich kostenlos · Deutschland kostenlos ab 100 €" } },
+      { "type": "shipping_row", "settings": { "icon": "truck",   "text": "Versand nach Österreich und Deutschland: 4,99 €. Kostenlos ab 40 € Warenwert." } },
       { "type": "shipping_row", "settings": { "icon": "gift", "text": "Sorgfältig geprüft & geschenkfertig verpackt" } },
       { "type": "thread_color", "settings": { "id": "gold",   "name": "Gold",    "hex": "#c9a24a" } },
       { "type": "thread_color", "settings": { "id": "silver", "name": "Silber",  "hex": "#c8c8cc" } },
@@ -961,7 +961,7 @@
       { "type": "trust_badge", "settings": { "icon": "lock",   "label": "Sichere Zahlung" } },
       { "type": "trust_badge", "settings": { "icon": "heart",  "label": "Mit Liebe gefertigt" } },
       { "type": "trust_badge", "settings": { "icon": "clock",  "label": "Schnelle Lieferung" } },
-      { "type": "accordion", "settings": { "title": "Lieferung & Rücktritt", "content": "<p>Versandkosten: Österreich kostenlos, Deutschland ab 100 € Bestellwert kostenlos. Nicht personalisierte Artikel kannst du innerhalb von 14 Tagen widerrufen – personalisierte Artikel sind vom gesetzlichen Rücktrittsrecht ausgeschlossen. Gesetzliche Gewährleistungsrechte bleiben unberührt.</p>" } },
+      { "type": "accordion", "settings": { "title": "Lieferung & Rücktritt", "content": "<p>Versand nach Österreich und Deutschland: 4,99 €. Kostenlos ab 40 € Warenwert. Nicht personalisierte Artikel kannst du innerhalb von 14 Tagen widerrufen – personalisierte Artikel sind vom gesetzlichen Rücktrittsrecht ausgeschlossen. Gesetzliche Gewährleistungsrechte bleiben unberührt.</p>" } },
       { "type": "accordion", "settings": { "title": "Maße, Material & Pflege", "content": "<p>ca. 70 × 110 cm, 100 % Polyester. Schonende Handwäsche, nicht direkt auf der Stickerei bügeln.</p>" } }
     ]
   }]

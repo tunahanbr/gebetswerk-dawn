@@ -10,7 +10,7 @@
   const CART_ADD_URL   = (ROUTES.cart_add_url || '/cart/add') + '.js';
   const CART_JS_URL    = (ROUTES.cart_url || '/cart') + '.js';
   const VARIANTS       = window.GW_VARIANTS       || [];
-  const PRICES         = window.GW_PRICES         || { name1: 1000, name2: 1500, symbol: 400 };
+  const PRICES         = window.GW_PRICES         || { name1: 1000, name2: 1000, symbol: 390 };
   const ADDON_VARIANTS = window.GW_ADDON_VARIANTS || { name1: 0, name2: 0, symbol: 0 };
   const SYMBOLS        = window.GW_SYMBOLS        || [
     { id: 'none', label: 'Keins', icon: '—' },

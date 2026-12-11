@@ -1,0 +1,9 @@
+{
+  "id": {{ variant.id | json }},
+  "title": {{ variant.title | json }},
+  "price": {{ variant.price | json }},
+  "available": {{ variant.available | json }},
+  "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 160 | json }}{% else %}null{% endif %},
+  "maxQuantity": {% if variant.inventory_management != blank and variant.inventory_policy == 'deny' %}{{ variant.inventory_quantity | at_least: 0 | json }}{% else %}null{% endif %},
+  "quantityRule": {{ variant.quantity_rule | json }}
+}
