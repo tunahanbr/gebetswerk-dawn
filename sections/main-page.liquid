@@ -19,7 +19,23 @@
     {{ page.title | escape }}
   </h1>
   <div class="rte{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
-    {{ page.content }}
+    {%- assign page_content = page.content -%}
+    {%- if page.handle == 'versand-retouren' -%}
+      {%- comment -%}
+        This CMS page predates the shared shipping setting. Replace only its
+        opening shipping-price paragraph on the server; retain its delivery,
+        tracking and returns content from Shopify.
+      {%- endcomment -%}
+      {%- assign first_block = page_content | split: '</p>' | first -%}
+      {%- assign shipping_paragraph = first_block | split: '<p' | last | prepend: '<p' | append: '</p>' -%}
+      {%- if shipping_paragraph contains 'Versandkosten' and shipping_paragraph contains 'Österreich' and shipping_paragraph contains 'Deutschland' -%}
+        {%- capture shipping_replacement -%}
+          <p>{% render 'gw-shipping-policy' %}{% if shipping_paragraph contains 'Der Versand erfolgt' %} Der Versand erfolgt{{ shipping_paragraph | split: 'Der Versand erfolgt' | last | remove: '</p>' }}{% endif %}</p>
+        {%- endcapture -%}
+        {%- assign page_content = page_content | replace_first: shipping_paragraph, shipping_replacement -%}
+      {%- endif -%}
+    {%- endif -%}
+    {{ page_content }}
   </div>
 </div>
 
