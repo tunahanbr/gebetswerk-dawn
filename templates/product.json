@@ -177,7 +177,7 @@
           "type": "accordion",
           "settings": {
             "title": "Maße, Material & Pflege",
-            "content": "<ul><li><strong>Maße:</strong> ca. 70 × 110 cm, ca. 1 cm gepolstert (gelenkschonend)</li><li><strong>Unterseite:</strong> rutschfest für sicheren Halt</li><li><strong>Material:</strong> 100 % Polyester</li></ul><p><strong>Pflege:</strong> schonende Handwäsche, nicht direkt auf der Stickerei bügeln. So bleiben Stickerei und Material lange schön.</p>"
+            "content": "<ul><li><strong>Maße:</strong> ca. 70 × 110 cm, ca. 1 cm dick, weich und gelenkschonend</li><li><strong>Unterseite:</strong> rutschfest für sicheren Halt</li><li><strong>Material:</strong> 100 % Polyester</li></ul><p><strong>Pflege:</strong> schonende Handwäsche, nicht direkt auf der Stickerei bügeln. So bleiben Stickerei und Material lange schön.</p>"
           }
         },
         "acc-shipret": {
@@ -344,7 +344,7 @@
           "type": "item",
           "settings": {
             "question": "Welche Maße und welches Material hat der Teppich?",
-            "answer": "Der Gebetsteppich misst ca. 70 × 110 cm, ist rund 1 cm dick (gepolstert, gelenkschonend) und besteht aus 100 % Polyester. Die rutschfeste Unterseite sorgt für sicheren Halt."
+            "answer": "Der Gebetsteppich misst ca. 70 × 110 cm, ist rund 1 cm dick, weich und gelenkschonend und besteht aus 100 % Polyester. Die rutschfeste Unterseite sorgt für sicheren Halt."
           }
         },
         "f7": {
