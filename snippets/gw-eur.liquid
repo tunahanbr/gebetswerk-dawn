@@ -1,0 +1,13 @@
+{%- comment -%}
+  Gibt einen Cent-Betrag als „25,90 €“ bzw. „10 €“ (ohne ,00) aus.
+  Aufruf: {%- render 'gw-eur', cents: 2590 -%}
+{%- endcomment -%}
+{%- liquid
+  assign gw_eur_cents = cents | default: 0 | plus: 0
+  assign gw_eur_rest = gw_eur_cents | modulo: 100
+  if gw_eur_rest == 0
+    echo gw_eur_cents | divided_by: 100 | append: ' €'
+  else
+    echo gw_eur_cents | money_without_currency | append: ' €'
+  endif
+-%}

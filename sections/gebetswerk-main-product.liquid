@@ -35,6 +35,42 @@
   endif
 -%}
 
+{%- comment -%}
+  Preis-Übersicht in Klartext (für Kund:innen, Suchmaschinen und KI-Assistenten).
+  Alle Beträge kommen aus denselben Quellen wie die Anzeige im Formular
+  (Variante, Aufpreise-Produkt, Add-on-Blöcke) – keine fest codierten Preise.
+  Überschreibbar per Section-Einstellung „price_summary“.
+{%- endcomment -%}
+{%- capture gw_price_summary -%}
+  {%- if section.settings.price_summary != blank -%}
+    {{ section.settings.price_summary }}
+  {%- else -%}
+    {%- assign gw_base = current_variant.price -%}
+    {%- assign gw_with_name = gw_base | plus: price_name1 -%}
+    Grundpreis {% render 'gw-eur', cents: gw_base %}, mit Namensstickerei {% render 'gw-eur', cents: gw_with_name %}. Extras: Symbol +{% render 'gw-eur', cents: price_symbol %}, zweiter Name +{% render 'gw-eur', cents: price_name2 %}
+    {%- comment -%} Reihenfolge: erst Produkt-Extras (Gebetskette), dann Checkbox-Extras (Schleife, Express) {%- endcomment -%}
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'opt_product' -%}
+        {%- assign gw_lp = all_products[block.settings.product] -%}
+        {%- if gw_lp != blank -%}
+          {%- assign gw_lp_min = gw_lp.price_min -%}, {{ block.settings.field_key | default: block.settings.label }} {% if gw_lp.price_varies %}ab {% endif %}+{% render 'gw-eur', cents: gw_lp_min %}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'opt_checkbox' -%}
+        {%- capture gw_cb_price -%}{%- render 'gw-addon-price', product: section.settings.addon_product, vid: block.settings.addon_variant_id, fallback: block.settings.surcharge_cents -%}{%- endcapture -%}
+        {%- assign gw_cb_price = gw_cb_price | plus: 0 -%}
+        {%- if gw_cb_price > 0 -%}
+          {%- assign gw_cb_name = block.settings.field_key | default: block.settings.label -%}
+          {%- if gw_cb_name == 'Geschenkverpackung' -%}{%- assign gw_cb_name = 'Geschenkschleife' -%}{%- endif -%}, {{ gw_cb_name }} +{% render 'gw-eur', cents: gw_cb_price %}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}.
+  {%- endif -%}
+{%- endcapture -%}
+{%- assign gw_price_summary = gw_price_summary | strip_newlines | strip -%}
+
 {%- comment -%} Pass all data to JS {%- endcomment -%}
 <script>
   window.GW_MONEY = {
@@ -57,7 +93,7 @@
       { id: 'none', label: 'Keins', icon: '—' },
       { id: 'moon', label: 'Halbmond', icon: '☾' },
       { id: 'heart', label: 'Herz', icon: '♥' },
-      { id: 'infinity', label: 'Unendlich', icon: '∞' }
+      { id: 'infinity', label: 'Unendlichkeit', icon: '∞' }
     {%- endif -%}
   ];
 
@@ -78,7 +114,12 @@
   {%- comment -%} Beschriftungen für dynamische JS-Texte (Buttons, Verfügbarkeit) {%- endcomment -%}
   window.GW_STRINGS = {
     atc:     {{ atc_label | json }},
+    {%- comment -%} Nur ausgeben, wenn eine Variante wirklich nicht verfügbar ist – sonst steht der Text grundlos im HTML (KI-Crawler lesen ihn als „ausverkauft“). Fallback liegt im JS. {%- endcomment -%}
+    {%- assign gw_any_unavailable = false -%}
+    {%- for v in product.variants -%}{%- unless v.available -%}{%- assign gw_any_unavailable = true -%}{%- endunless -%}{%- endfor -%}
+    {%- if gw_any_unavailable %}
     soldOut: {{ soldout_label | json }},
+    {%- endif %}
     added:   {{ section.settings.added_label | default: '✓ Im Warenkorb' | json }},
     buyNow:  {{ section.settings.buy_now_label | default: 'Jetzt kaufen' | json }},
     urgency: {{ urgency_tpl | json }}
@@ -105,7 +146,7 @@
   ]
 }
 </script>
-{% render 'gw-product-schema', product: product %}
+{% render 'gw-product-schema', product: product, extra_description: gw_price_summary %}
 
 <div class="gw-product-page{% unless current_variant.available %} is-soldout{% endunless %}" id="gw-product-page">
   <div class="gw-product-page__inner">
@@ -166,7 +207,8 @@
           {%- endfor -%}
         </div>
 
-          <span class="gw-gallery__soldout-badge" aria-hidden="true">{{ soldout_label }}</span>
+          {%- comment -%} Text nur, wenn die ausgewählte Variante wirklich nicht verfügbar ist; JS befüllt ihn beim Variantenwechsel {%- endcomment -%}
+          <span class="gw-gallery__soldout-badge" id="gw-soldout-badge" aria-hidden="true">{% unless current_variant.available %}{{ soldout_label }}{% endunless %}</span>
 
           <button type="button" class="gw-gallery__arrow gw-gallery__arrow--prev" id="gw-gallery-prev" aria-label="Vorheriges Bild">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
@@ -295,10 +337,11 @@
               {%- assign thread_blocks = section.blocks | where: 'type', 'thread_color' -%}
               {%- if thread_blocks.size > 0 -%}
                 <div class="gw-form-field">
+                  {%- assign default_thread = thread_blocks.first -%}
                   <p class="gw-form-label gw-form-label--row">{{ section.settings.label_thread | default: 'Schriftfarbe' }}
-                    <span class="gw-form-label__value"><span id="gw-thread-label-dot" class="gw-thread-label-dot"></span><span id="gw-thread-label"></span></span>
+                    <span class="gw-form-label__value"><span id="gw-thread-label-dot" class="gw-thread-label-dot" style="background:{{ default_thread.settings.hex | escape }};"></span><span id="gw-thread-label">{{ default_thread.settings.name }}</span></span>
                   </p>
-                  <div class="gw-thread-grid gw-thread-grid--row">
+                  <div class="gw-thread-grid gw-thread-grid--row" role="group" aria-label="{{ section.settings.label_thread | default: 'Schriftfarbe' | escape }}">
                     {%- for block in thread_blocks -%}
                       <button type="button"
                         class="gw-thread-swatch{% if forloop.first %} is-active{% endif %}"
@@ -311,6 +354,7 @@
                         {{ block.shopify_attributes }}
                       >
                         <span class="gw-thread-swatch__dot" style="background:{{ block.settings.hex | escape }};"></span>
+                        <span class="visually-hidden">{{ block.settings.name }}</span>
                       </button>
                     {%- endfor -%}
                   </div>
@@ -319,14 +363,15 @@
                 {%- comment -%} Fallback thread colors {%- endcomment -%}
                 <div class="gw-form-field">
                   <p class="gw-form-label gw-form-label--row">{{ section.settings.label_thread | default: 'Schriftfarbe' }}
-                    <span class="gw-form-label__value"><span id="gw-thread-label-dot" class="gw-thread-label-dot"></span><span id="gw-thread-label"></span></span>
+                    <span class="gw-form-label__value"><span id="gw-thread-label-dot" class="gw-thread-label-dot" style="background:#c9a24a;"></span><span id="gw-thread-label">Gold</span></span>
                   </p>
-                  <div class="gw-thread-grid gw-thread-grid--row">
+                  <div class="gw-thread-grid gw-thread-grid--row" role="group" aria-label="{{ section.settings.label_thread | default: 'Schriftfarbe' | escape }}">
                     {%- assign default_threads = 'gold|Gold|#c9a24a,silver|Silber|#c8c8cc,white|Weiß|#f5f1e6,black|Schwarz|#1a1a1a,brown|Braun|#7a5230' | split: ',' -%}
                     {%- for tc in default_threads -%}
                       {%- assign p = tc | split: '|' -%}
                       <button type="button" class="gw-thread-swatch{% if forloop.first %} is-active{% endif %}" data-thread="{{ p[0] }}" data-hex="{{ p[2] }}" data-label="{{ p[1] }}" title="{{ p[1] }}" aria-label="{{ p[1] }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
                         <span class="gw-thread-swatch__dot" style="background:{{ p[2] }};"></span>
+                        <span class="visually-hidden">{{ p[1] }}</span>
                       </button>
                     {%- endfor -%}
                   </div>
@@ -339,11 +384,12 @@
                   <p class="gw-form-label gw-form-label--flush">{{ section.settings.label_symbol | default: 'Symbol' }}</p>
                   <span class="gw-option-price" id="gw-symbol-price-tag" hidden>+{{ price_symbol | money }}</span>
                 </div>
-                <div class="gw-symbol-grid">
+                <div class="gw-symbol-grid" role="group" aria-label="{{ section.settings.label_symbol | default: 'Symbol' | escape }}">
                   {%- if symbol_blocks.size > 0 -%}
                     {%- for block in symbol_blocks -%}
                       <button type="button" class="gw-symbol-btn{% if forloop.first %} is-active{% endif %}"
                         data-symbol="{{ block.settings.symbol_id }}"
+                        aria-label="{{ block.settings.label | escape }}" title="{{ block.settings.label | escape }}"
                         aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
                         {{ block.shopify_attributes }}>
                         <span class="gw-symbol-btn__icon">{%- render 'gw-symbol-svg', id: block.settings.symbol_id, fallback: block.settings.icon -%}</span>
@@ -351,10 +397,10 @@
                       </button>
                     {%- endfor -%}
                   {%- else -%}
-                    {%- assign fallback_symbols = 'none|Keins|—,moon|Halbmond|☾,heart|Herz|♥,infinity|Unendlich|∞' | split: ',' -%}
+                    {%- assign fallback_symbols = 'none|Keins|—,moon|Halbmond|☾,heart|Herz|♥,infinity|Unendlichkeit|∞' | split: ',' -%}
                     {%- for sym in fallback_symbols -%}
                       {%- assign sp = sym | split: '|' -%}
-                      <button type="button" class="gw-symbol-btn{% if forloop.first %} is-active{% endif %}" data-symbol="{{ sp[0] }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                      <button type="button" class="gw-symbol-btn{% if forloop.first %} is-active{% endif %}" data-symbol="{{ sp[0] }}" aria-label="{{ sp[1] }}" title="{{ sp[1] }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
                         <span class="gw-symbol-btn__icon">{%- render 'gw-symbol-svg', id: sp[0], fallback: sp[2] -%}</span>
                         <span class="gw-symbol-btn__label">{{ sp[1] }}</span>
                       </button>
@@ -418,6 +464,22 @@
               {% if current_variant.available %}{{ atc_label }} · {{ current_variant.price | money }}{% else %}{{ soldout_label }}{% endif %}
             </button>
           </div>
+
+          {%- comment -%} ─ Dezente Versandkosten-Zeile unter dem Warenkorb-Button (Schwelle aus Theme-Einstellungen) ─ {%- endcomment -%}
+          {%- liquid
+            assign gw_free_thr = settings.free_shipping_de_threshold_cents | default: 4000 | plus: 0 | at_least: 1
+            assign gw_free_thr_rest = gw_free_thr | modulo: 100
+            if gw_free_thr_rest == 0
+              assign gw_free_thr_label = gw_free_thr | divided_by: 100 | append: ' €'
+            else
+              assign gw_free_thr_label = gw_free_thr | money_without_currency | append: ' €'
+            endif
+            assign gw_atc_note = section.settings.atc_shipping_note
+            if gw_atc_note == blank
+              assign gw_atc_note = 'Gratis Versand ab ' | append: gw_free_thr_label | append: ' · sonst 4,99 €'
+            endif
+          -%}
+          <p class="gw-product__atc-note">{{ gw_atc_note }}</p>
 
           {%- comment -%} ─ Zweiten Teppich hinzufügen: legt den aktuellen in den Warenkorb,
               leert das Formular und scrollt hoch zum Namensfeld ─ {%- endcomment -%}
@@ -490,7 +552,10 @@
             {%- if product.description != blank -%}
               <details>
                 <summary>{{ section.settings.desc_accordion_title | default: 'Beschreibung & Material' }}</summary>
-                <div class="gw-product-accordion__body">{{ product.description }}</div>
+                <div class="gw-product-accordion__body">
+                  {{ product.description }}
+                  {%- if gw_price_summary != blank -%}<p class="gw-product__price-summary">{{ gw_price_summary }}</p>{%- endif -%}
+                </div>
               </details>
             {%- endif -%}
             {%- for block in accordion_blocks -%}
@@ -547,6 +612,8 @@
     { "type": "text", "id": "added_label", "label": "Button: Erfolgs-Text", "default": "✓ Im Warenkorb" },
     { "type": "text", "id": "buy_now_label", "label": "Button: Jetzt kaufen", "default": "Jetzt kaufen" },
     { "type": "text", "id": "reset_label", "label": "Button: Weiterer Teppich", "default": "Weiteren Teppich personalisieren" },
+    { "type": "textarea", "id": "price_summary", "label": "Preis-Übersicht in der Beschreibung", "info": "Leer lassen = automatisch aus den echten Preisen: „Grundpreis …, mit Namensstickerei … Extras: …“. Steht auch in den strukturierten Daten." },
+    { "type": "text", "id": "atc_shipping_note", "label": "Zeile unter dem Warenkorb-Button", "info": "Leer lassen = automatisch „Gratis Versand ab [Schwelle] € · sonst 4,99 €“ (Schwelle aus Theme-Einstellungen)." },
     { "type": "text", "id": "soldout_label", "label": "Text: Ausverkauft", "default": "Ausverkauft" },
     { "type": "text", "id": "urgency_text", "label": "Text: Niedriger Lagerbestand", "default": "Nur noch [Anzahl] Stück verfügbar", "info": "[Anzahl] wird automatisch durch den Lagerbestand ersetzt" },
     { "type": "text", "id": "desc_accordion_title", "label": "Titel: Beschreibungs-Klappbox", "default": "Produktbeschreibung" },
@@ -612,7 +679,14 @@
       "type": "textarea",
       "id": "delivery_standard_text",
       "label": "Erklärzeile: Standard-Anfertigung",
-      "default": "Standard-Anfertigung: 2–4 Werktage + Versand (AT 1–2, DE 2–4 Tage)."
+      "default": "Standard-Anfertigung: 1–3 Werktage + Versand (AT 1–2, DE 2–3 Tage)."
+    },
+    {
+      "type": "textarea",
+      "id": "delivery_fallback_text",
+      "label": "Lieferzeit-Text ohne JavaScript",
+      "default": "Anfertigung in 1–3 Werktagen. Versand nach Österreich 1–2 Werktage, nach Deutschland 2–3 Werktage. Mit Expressanfertigung schneller.",
+      "info": "Steht im HTML für Suchmaschinen und KI-Assistenten. Im Browser wird er sofort durch das berechnete Datum ersetzt."
     },
     {
       "type": "textarea",
@@ -648,8 +722,8 @@
     { "type": "checkbox", "id": "delivery_work_fr", "label": "Bearbeitung: Freitag", "default": true },
     { "type": "checkbox", "id": "delivery_work_sa", "label": "Bearbeitung: Samstag", "default": true },
     { "type": "checkbox", "id": "delivery_work_so", "label": "Bearbeitung: Sonntag", "default": true },
-    { "type": "number", "id": "delivery_prod_min", "label": "Bearbeitung Standard: min. Tage", "default": 2 },
-    { "type": "number", "id": "delivery_prod_max", "label": "Bearbeitung Standard: max. Tage", "default": 4 },
+    { "type": "number", "id": "delivery_prod_min", "label": "Bearbeitung Standard: min. Tage", "default": 1 },
+    { "type": "number", "id": "delivery_prod_max", "label": "Bearbeitung Standard: max. Tage", "default": 3 },
     { "type": "number", "id": "delivery_exp_prod_min", "label": "Bearbeitung Express: min. Tage", "default": 1 },
     { "type": "number", "id": "delivery_exp_prod_max", "label": "Bearbeitung Express: max. Tage", "default": 1 },
     {
@@ -668,7 +742,7 @@
     { "type": "checkbox", "id": "delivery_ship_sa", "label": "Versand: Samstag", "default": false },
     { "type": "checkbox", "id": "delivery_ship_so", "label": "Versand: Sonntag", "default": false },
     { "type": "number", "id": "delivery_ship_min", "label": "Versanddauer Standard: min. Tage", "default": 1 },
-    { "type": "number", "id": "delivery_ship_max", "label": "Versanddauer Standard: max. Tage", "default": 4 },
+    { "type": "number", "id": "delivery_ship_max", "label": "Versanddauer Standard: max. Tage", "default": 3 },
     { "type": "number", "id": "delivery_exp_ship_min", "label": "Versanddauer Express: min. Tage", "default": 1 },
     { "type": "number", "id": "delivery_exp_ship_max", "label": "Versanddauer Express: max. Tage", "default": 2 },
     {
@@ -943,7 +1017,7 @@
           "type": "richtext",
           "id": "content",
           "label": "Inhalt",
-          "default": "<p>Anfertigung in 2–4 Werktagen, danach Versand. Personalisierte Artikel sind vom Widerruf ausgeschlossen.</p>"
+          "default": "<p>Anfertigung in 1–3 Werktagen, danach Versand. Personalisierte Artikel sind vom Widerruf ausgeschlossen.</p>"
         }
       ]
     }

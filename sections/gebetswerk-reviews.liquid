@@ -13,9 +13,63 @@
       → Judge.me "Review Widget". Legacy-Divs (jdgm-widget + data-id)
       werden von der neuen App-Embed-Version NICHT mehr befüllt.
     {%- endcomment -%}
-    {%- if section.blocks.size > 0 -%}
+    {%- comment -%}
+      Serverseitige Bewertungen (für Crawler/KI ohne JavaScript).
+      Note + Anzahl kommen live aus den Judge.me-Metafeldern des Produkts
+      (dieselbe Quelle wie Produktseite, Karten und Hero → überall gleich).
+      Die Texte sind ausgewählte echte Bewertungen (Blöcke „Bewertungstext“).
+      Sobald das Judge.me-Widget in der Section steht, blendet CSS diese
+      Liste aus, das sichtbare Design bleibt also unverändert.
+    {%- endcomment -%}
+    {%- assign ssr_reviews = section.blocks | where: 'type', 'review_text' -%}
+    {%- if ssr_reviews.size > 0 -%}
+      {%- assign ssr_product = section.settings.ssr_product | default: product | default: all_products['gebetsteppich'] -%}
+      {%- assign ssr_rating = ssr_product.metafields.reviews.rating.value -%}
+      {%- assign ssr_count = ssr_product.metafields.reviews.rating_count | times: 1 -%}
+      <div class="gw-reviews-ssr">
+        {%- if ssr_count > 0 -%}
+          <p class="gw-reviews-ssr__summary">
+            Durchschnittliche Bewertung: {{ ssr_rating.rating | round: 1 | replace: '.', ',' }} von 5 Sternen · {{ ssr_count }} Bewertung{% if ssr_count != 1 %}en{% endif %} für „{{ ssr_product.title }}“
+          </p>
+        {%- endif -%}
+        <ul class="gw-reviews-ssr__list">
+          {%- for block in ssr_reviews -%}
+            <li class="gw-reviews-ssr__item" {{ block.shopify_attributes }}>
+              <p class="gw-reviews-ssr__stars">{{ block.settings.rating }} von 5 Sternen</p>
+              <blockquote class="gw-reviews-ssr__text">{{ block.settings.text }}</blockquote>
+              <p class="gw-reviews-ssr__author">– {{ block.settings.author }}{% if block.settings.date != blank %}, {{ block.settings.date }}{% endif %}</p>
+            </li>
+          {%- endfor -%}
+        </ul>
+      </div>
+    {%- endif -%}
+
+    {%- assign app_block_count = section.blocks.size | minus: ssr_reviews.size -%}
+    {%- if app_block_count > 0 -%}
       {%- for block in section.blocks -%}
-        {% render block %}
+        {%- if block.type == 'review_text' -%}{%- continue -%}{%- endif -%}
+        {%- if section.settings.strip_app_schema -%}
+          {%- comment -%}
+            Judge.me gibt im Widget ein eigenes Product-JSON-LD aus
+            (<script class="jdgm-server-jld">). Das Theme liefert bereits EIN
+            vollständiges Product inkl. aggregateRating → App-Block hier ohne
+            dieses Script ausgeben, damit es nur einen Product-Block gibt.
+            Sauberer: in Judge.me „Add JSON-LD snippets“ ausschalten.
+          {%- endcomment -%}
+          {%- capture app_html -%}{% render block %}{%- endcapture -%}
+          {%- assign jld_open = '<script type="application/ld+json" class="jdgm-server-jld">' -%}
+          {%- if app_html contains jld_open -%}
+            {%- assign jld_parts = app_html | split: jld_open -%}
+            {%- assign jld_after = app_html | remove_first: jld_parts[0] | remove_first: jld_open -%}
+            {%- assign jld_body = jld_after | split: '</script>' | first -%}
+            {%- assign jld_rest = jld_after | remove_first: jld_body | remove_first: '</script>' -%}
+            {{ jld_parts[0] }}{{ jld_rest }}
+          {%- else -%}
+            {{ app_html }}
+          {%- endif -%}
+        {%- else -%}
+          {% render block %}
+        {%- endif -%}
       {%- endfor -%}
     {%- else -%}
       <div class="gw-reviews-fallback">
@@ -35,9 +89,34 @@
   "blocks": [
     {
       "type": "@app"
+    },
+    {
+      "type": "review_text",
+      "name": "Bewertungstext (HTML)",
+      "limit": 8,
+      "settings": [
+        { "type": "paragraph", "content": "Echte Kundenbewertung, die direkt im HTML steht (für Google & KI-Assistenten). Wird ausgeblendet, sobald das Judge.me-Widget angezeigt wird. Nur echte Bewertungen aus Judge.me übernehmen." },
+        { "type": "text", "id": "author", "label": "Name", "default": "Kundin" },
+        { "type": "textarea", "id": "text", "label": "Bewertungstext" },
+        { "type": "range", "id": "rating", "label": "Sterne", "min": 1, "max": 5, "step": 1, "default": 5 },
+        { "type": "text", "id": "date", "label": "Datum (optional)", "info": "z. B. Dezember 2026" }
+      ]
     }
   ],
   "settings": [
+    {
+      "type": "product",
+      "id": "ssr_product",
+      "label": "Produkt für Durchschnittsnote/Anzahl",
+      "info": "Leer = aktuelles Produkt bzw. „gebetsteppich“."
+    },
+    {
+      "type": "checkbox",
+      "id": "strip_app_schema",
+      "label": "Judge.me-Product-JSON-LD unterdrücken",
+      "default": true,
+      "info": "Das Theme gibt bereits ein vollständiges Product-JSON-LD mit Bewertungen aus. So gibt es nur einen Product-Block."
+    },
     {
       "type": "text",
       "id": "eyebrow",

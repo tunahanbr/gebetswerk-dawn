@@ -22,6 +22,7 @@ function fixture() {
     cart: { currency: { iso_code: 'EUR' } },
     localization: { country: { currency: { iso_code: 'EUR' } } },
     shop: { name: 'Fixture shop', currency: 'EUR' },
+    settings: { free_shipping_de_threshold_cents: 4000 },
     product: {
       title: 'Fixture "mat"', description: '<p>Fixture description</p>', vendor: 'Fixture brand',
       images: [image], featured_image: image,
@@ -54,24 +55,24 @@ async function render(f) {
   assert.ok(!data.mpn);
   return { html, data };
 }
-test('no reviews, optional personalization: complete base offer, no invented ratings/policy/dates', async () => {
+test('no reviews: complete base offer with fixed AT/DE policy, no invented ratings/dates', async () => {
   const { data } = await render(fixture());
   assert.equal(data.offers.price, 24.9);
-  for (const key of ['validFrom', 'priceValidUntil', 'hasMerchantReturnPolicy']) assert.equal(data.offers[key], undefined);
+  for (const key of ['validFrom', 'priceValidUntil']) assert.equal(data.offers[key], undefined);
   assert.equal(data.aggregateRating, undefined);
   assert.equal(data.review, undefined);
   assert.equal(data['@id'], 'https://example.test/de/products/mat#product');
   assert.equal(data.gtin13, '4006381333931');
+  assert.deepEqual(data.brand, { '@type': 'Brand', name: 'Fixture brand' });
 });
-test('app remains the only rating publisher by default', async () => {
+test('ratings come live from the review metafields by default and can be switched off', async () => {
   const f = fixture(); ratings(f); delete f.product.metafields.seo.theme_rating_enabled;
-  assert.equal((await render(f)).data.aggregateRating, undefined);
-});
-test('explicitly verified rating source: one aggregate and its real scale', async () => {
-  const f = fixture(); ratings(f);
   assert.deepEqual((await render(f)).data.aggregateRating, {
-    '@type': 'AggregateRating', ratingValue: 4.5, ratingCount: 12, bestRating: 5, worstRating: 1,
+    '@type': 'AggregateRating', ratingValue: 4.5, reviewCount: 12, bestRating: 5, worstRating: 1,
   });
+  f.product.metafields.seo.theme_rating_enabled = { value: false };
+  assert.equal((await render(f)).data.aggregateRating, undefined);
+  f.product.metafields.seo.theme_rating_enabled = { value: true };
   f.product.metafields.reviews.rating.value = { rating: 8.5, scale_min: 0, scale_max: 10 };
   assert.equal((await render(f)).data.aggregateRating.bestRating, 10);
 });
@@ -88,31 +89,30 @@ test('missing, out-of-range or inconsistent rating data is not emitted', async (
     assert.equal((await render(f)).data.aggregateRating, undefined);
   }
 });
-test('personalized / non-personalized / unknown policies; variant overrides product', async () => {
-  const f = fixture();
-  f.product.metafields.seo.return_policy = { value: 'non_personalized' };
-  let policy = (await render(f)).data.offers.hasMerchantReturnPolicy;
-  assert.equal(policy.returnFees, 'https://schema.org/ReturnFeesCustomerResponsibility');
+test('return policy: 14 days for the (non-personalized) base offer, personalization exclusion described', async () => {
+  const policy = (await render(fixture())).data.offers.hasMerchantReturnPolicy;
+  assert.equal(policy.returnPolicyCategory, 'https://schema.org/MerchantReturnFiniteReturnWindow');
   assert.equal(policy.merchantReturnDays, 14);
+  assert.equal(policy.returnFees, 'https://schema.org/ReturnFeesCustomerResponsibility');
   assert.deepEqual(policy.applicableCountry, ['AT', 'DE']);
-  f.product.selected_or_first_available_variant.metafields.seo.return_policy = { value: 'personalized' };
-  policy = (await render(f)).data.offers.hasMerchantReturnPolicy;
-  assert.equal(policy.returnPolicyCategory, 'https://schema.org/MerchantReturnNotPermitted');
-  assert.equal(policy.returnFees, undefined);
-  assert.equal(policy.merchantReturnDays, undefined);
-  f.product.selected_or_first_available_variant.metafields.seo.return_policy.value = 'mixed';
-  assert.equal((await render(f)).data.offers.hasMerchantReturnPolicy, undefined);
+  assert.match(policy.description, /Personalisierte .* ausgeschlossen/);
+  assert.equal(policy.merchantReturnLink, 'https://example.test/policies/refund-policy');
 });
-test('AT/DE shipping uses a maximum; cart threshold is not inferred from one item price', async () => {
-  for (const price of [2490, 8000, 10000]) {
+test('AT/DE shipping: 4.99 below the free threshold, 0 at/above it, handling + transit times', async () => {
+  for (const [price, rate] of [[2490, 4.99], [3990, 4.99], [4000, 0], [10000, 0]]) {
     const f = fixture(); f.product.selected_or_first_available_variant.price = price;
     const details = (await render(f)).data.offers.shippingDetails;
     assert.deepEqual(details.map(d => d.shippingDestination.addressCountry), ['AT', 'DE']);
     for (const d of details) {
-      assert.deepEqual(d.shippingRate, { '@type': 'MonetaryAmount', maxValue: 4.99, currency: 'EUR' });
-      assert.equal(d.deliveryTime, undefined);
+      assert.deepEqual(d.shippingRate, { '@type': 'MonetaryAmount', value: rate, currency: 'EUR' });
+      assert.deepEqual(d.deliveryTime.handlingTime, { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' });
     }
+    assert.deepEqual(details.map(d => [d.deliveryTime.transitTime.minValue, d.deliveryTime.transitTime.maxValue]), [[1, 2], [2, 3]]);
   }
+});
+test('extra description (price summary) is appended to the product description', async () => {
+  const f = fixture(); f.extra_description = 'Grundpreis 25,90 €.';
+  assert.equal((await render(f)).data.description, 'Fixture description Grundpreis 25,90 €.');
 });
 test('foreign presentment currencies and non-shippable products never get a EUR tariff', async () => {
   for (const currency of ['DKK', 'PLN', 'JPY']) {

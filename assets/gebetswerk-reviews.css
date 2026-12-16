@@ -35,6 +35,17 @@
   margin: 0;
 }
 
+/* ── Serverseitige Bewertungen (Crawler/KI) ───────────────────────
+   Sichtbar nur, wenn kein Judge.me-Widget in der Section steht. */
+.gw-reviews-section__inner:has(.shopify-app-block) .gw-reviews-ssr { display: none; }
+.gw-reviews-ssr__summary { text-align: center; font-size: 14px; color: var(--gw-muted, #6B6560); margin: -32px 0 32px; }
+.gw-reviews-ssr__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+@media (min-width: 750px) { .gw-reviews-ssr__list { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
+.gw-reviews-ssr__item { background: #fff; border: 1px solid var(--gw-border, #E5E0D8); border-radius: 12px; padding: 20px; }
+.gw-reviews-ssr__stars { margin: 0 0 8px; font-size: 12px; color: var(--gw-gold, #C89B3C); }
+.gw-reviews-ssr__text { margin: 0 0 10px; font-size: 14px; line-height: 1.6; color: var(--gw-ink, #1A1613); }
+.gw-reviews-ssr__author { margin: 0; font-size: 12px; color: var(--gw-muted, #6B6560); }
+
 /* ── Judge.me — vollständiges Gebetswerk Branding ─────────────── */
 
 /* Sterne: Gold statt Blau — global auf ganzer Seite */

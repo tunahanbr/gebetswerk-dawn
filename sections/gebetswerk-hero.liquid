@@ -83,20 +83,22 @@
                   {{ block.settings.text }}
                 </span>
               {%- elsif block.type == 'rating_pill' -%}
+                {%- comment -%}
+                  Nur echte Live-Bewertung (Judge.me-Metafelder) – keine fest
+                  eingetragenen Zahlen mehr, damit die Anzahl überall gleich ist.
+                  Ohne Bewertungen wird die Pille nicht angezeigt.
+                {%- endcomment -%}
+                {%- assign rating_product = block.settings.rating_product | default: all_products['gebetsteppich'] -%}
+                {%- assign rp_rating = rating_product.metafields.reviews.rating.value -%}
+                {%- assign rp_count = rating_product.metafields.reviews.rating_count | times: 1 -%}
+                {%- if rp_count > 0 -%}
                 <span class="gw-hero__trust-pill" {{ block.shopify_attributes }}>
                   <span class="gw-hero__trust-stars">
                     {%- for i in (1..5) -%}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.39 4.84 5.34.78-3.86 3.76.91 5.32L10 13.27l-4.78 2.51.91-5.32L2.27 6.62l5.34-.78L10 1z"/></svg>{%- endfor -%}
                   </span>
-                  {%- comment -%} Live-Bewertung des gewählten Produkts, sonst Fallback-Texte {%- endcomment -%}
-                  {%- assign rating_product = block.settings.rating_product | default: all_products['gebetsteppich'] -%}
-                  {%- assign rp_rating = rating_product.metafields.reviews.rating.value -%}
-                  {%- assign rp_count = rating_product.metafields.reviews.rating_count | times: 1 -%}
-                  {%- if rp_count > 0 -%}
-                    <strong>{{ rp_rating.rating | round: 1 | replace: '.', ',' }}</strong>&thinsp;·&thinsp;{{ rp_count }} Bewertung{% if rp_count != 1 %}en{% endif %}
-                  {%- else -%}
-                    <strong>{{ block.settings.rating_score }}</strong>&thinsp;·&thinsp;{{ block.settings.rating_count }}
-                  {%- endif -%}
+                  <strong>{{ rp_rating.rating | round: 1 | replace: '.', ',' }}</strong>&thinsp;·&thinsp;{{ rp_count }} Bewertung{% if rp_count != 1 %}en{% endif %}
                 </span>
+                {%- endif -%}
               {%- endif -%}
             {%- endfor -%}
           </div>
@@ -282,10 +284,10 @@
           "type": "product",
           "id": "rating_product",
           "label": "Bewertung von Produkt",
-          "info": "Zeigt die Live-Sternebewertung dieses Produkts. Leer = Produkt mit Handle 'gebetsteppich'. Ohne Reviews werden die Fallback-Werte genutzt."
+          "info": "Zeigt die Live-Sternebewertung dieses Produkts. Leer = Produkt mit Handle 'gebetsteppich'. Ohne Reviews wird die Pill ausgeblendet."
         },
-        { "type": "text", "id": "rating_score", "label": "Bewertungs-Score (Fallback)", "default": "4,9" },
-        { "type": "text", "id": "rating_count", "label": "Bewertungsanzahl (Fallback)", "default": "1.240 Bewertungen" }
+        { "type": "text", "id": "rating_score", "label": "Veraltet (wird nicht mehr angezeigt)" },
+        { "type": "text", "id": "rating_count", "label": "Veraltet (wird nicht mehr angezeigt)" }
       ]
     },
     {
@@ -376,7 +378,7 @@
         },
         {
           "type": "rating_pill",
-          "settings": { "rating_score": "4,9", "rating_count": "1.240 Bewertungen" }
+          "settings": {}
         },
         {
           "type": "bento_card",
@@ -400,7 +402,7 @@
         },
         {
           "type": "step",
-          "settings": { "step_title": "Lieferung", "step_desc": "Versandfertig in 2–4 Werktagen" }
+          "settings": { "step_title": "Lieferung", "step_desc": "Versandfertig in 1–3 Werktagen" }
         }
       ]
     }

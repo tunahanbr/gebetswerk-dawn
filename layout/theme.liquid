@@ -372,11 +372,13 @@
         quantityError: `{{ 'sections.cart.cart_quantity_error_html' | t: quantity: '[quantity]' }}`,
       };
 
+      {%- comment -%}
+        soldOut/unavailable entfernt: kein Script des Themes liest diese Strings,
+        sie standen aber auf jeder Seite im HTML und wurden von KI-Crawlern als
+        „ausverkauft“ gelesen.
+      {%- endcomment %}
       window.variantStrings = {
         addToCart: `{{ 'products.product.add_to_cart' | t }}`,
-        soldOut: `{{ 'products.product.sold_out' | t }}`,
-        unavailable: `{{ 'products.product.unavailable' | t }}`,
-        unavailable_with_option: `{{ 'products.product.value_unavailable' | t: option_value: '[value]' }}`,
       };
 
       window.quickOrderListStrings = {

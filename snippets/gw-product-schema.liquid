@@ -1,9 +1,19 @@
 {%- comment -%}
-  One theme-owned Product, describing the selected Shopify base variant.
-  Personalization is a separate cart line item, not a Shopify product variant.
-  Judge.me owns review schema by default. Only opt into theme ratings AFTER
-  disabling app schema and verifying the source of ALL reviews in the aggregate.
-  Metafield contracts and deployment checks: docs/structured-data-audit.md.
+  EIN vollständiges Product-JSON-LD für die Produktseite (ausgewählte
+  Basis-Variante). Personalisierung ist ein separater Warenkorb-Artikel.
+
+  - aggregateRating: live aus den Judge.me-Metafeldern reviews.rating /
+    reviews.rating_count (dieselbe Quelle wie Sterne auf Seite/Karten).
+    Abschaltbar über das Produkt-Metafeld seo.theme_rating_enabled = false.
+  - Judge.me-eigenes Product-JSON-LD wird in sections/gebetswerk-reviews
+    unterdrückt (Einstellung „Judge.me-Product-JSON-LD unterdrücken“).
+  - Versand AT/DE: 4,99 €, kostenlos ab Schwelle (Theme-Einstellung
+    free_shipping_de_threshold_cents); Anfertigung 1–3, Transit AT 1–2 / DE 2–3.
+  - Rückgabe: Das Angebot ist der nicht personalisierte Grundartikel →
+    14 Tage Widerruf. Personalisierte Ausführung ist ausgeschlossen (in der
+    Beschreibung der Richtlinie + Link). Siehe docs/structured-data-audit.md.
+
+  Parameter: product, extra_description (optional, z. B. Preis-Übersicht)
 {%- endcomment -%}
 {%- liquid
   assign variant = product.selected_or_first_available_variant
@@ -11,18 +21,30 @@
   assign offer_url = product_url | append: '?variant=' | append: variant.id
   assign currency = cart.currency.iso_code | default: localization.country.currency.iso_code | default: shop.currency
   assign primary_image = variant.featured_image | default: product.featured_image
-  assign return_policy = variant.metafields.seo.return_policy.value | default: product.metafields.seo.return_policy.value
+  assign brand_name = product.vendor | default: shop.name
+
+  assign schema_description = product.description | strip_html | strip
+  if extra_description != blank
+    assign schema_description = schema_description | append: ' ' | append: extra_description
+  endif
+
   assign rating = product.metafields.reviews.rating.value
   assign rating_count = product.metafields.reviews.rating_count.value | plus: 0
   assign rating_count_integer = rating_count | floor
   assign rating_value = rating.rating | plus: 0.0
-  assign rating_min = rating.scale_min | plus: 0.0
-  assign rating_max = rating.scale_max | plus: 0.0
+  assign rating_min = rating.scale_min | default: 1 | plus: 0.0
+  assign rating_max = rating.scale_max | default: 5 | plus: 0.0
   assign valid_rating = false
-  if product.metafields.seo.theme_rating_enabled.value == true and rating.rating != blank and rating.scale_min != blank and rating.scale_max != blank and rating_count > 0 and rating_count == rating_count_integer
+  if product.metafields.seo.theme_rating_enabled.value != false and rating.rating != blank and rating_count > 0 and rating_count == rating_count_integer
     if rating_max > rating_min and rating_value >= rating_min and rating_value <= rating_max
       assign valid_rating = true
     endif
+  endif
+
+  assign free_threshold = settings.free_shipping_de_threshold_cents | default: 4000 | plus: 0
+  assign shipping_rate = 4.99
+  if variant.price >= free_threshold
+    assign shipping_rate = 0
   endif
 -%}
 {%- capture product_json -%}
@@ -31,11 +53,9 @@
   "@type": "Product",
   "@id": {{ product_url | append: '#product' | json }},
   "name": {{ product.title | json }},
-  "description": {{ product.description | strip_html | strip | json }},
+  "description": {{ schema_description | json }},
   "url": {{ product_url | json }},
-  {%- if product.vendor != blank %}
-  "brand": { "@type": "Brand", "name": {{ product.vendor | json }} },
-  {%- endif %}
+  "brand": { "@type": "Brand", "name": {{ brand_name | json }} },
   {%- if primary_image != blank %}
   "image": [
     {%- assign image_url = primary_image | image_url: width: 1200 -%}
@@ -60,7 +80,7 @@
   "aggregateRating": {
     "@type": "AggregateRating",
     "ratingValue": {{ rating_value | json }},
-    "ratingCount": {{ rating_count | json }},
+    "reviewCount": {{ rating_count | json }},
     "bestRating": {{ rating_max | json }},
     "worstRating": {{ rating_min | json }}
   },
@@ -74,7 +94,7 @@
     "itemCondition": "https://schema.org/NewCondition",
     "availability": "{% if variant.available %}https://schema.org/InStock{% else %}https://schema.org/OutOfStock{% endif %}",
     "seller": {
-      "@type": "Organization",
+      "@type": "OnlineStore",
       "@id": {{ request.origin | append: '/#organization' | json }},
       "name": {{ shop.name | json }}
     }
@@ -100,37 +120,39 @@
       {%- endif -%}
     {%- endif -%}
     {%- comment -%}
-      Public AT/DE tariff: at most EUR 4.99, with cart-dependent free shipping.
-      maxValue does not promise an unconditional rate or invent the disputed
-      exact EUR 80 threshold. Do not convert this tariff into other currencies.
-      Handling times vary with personalization/express; omit unverified times.
+      AT/DE: 4,99 €, kostenlos ab Schwelle. Das Angebot (Grundartikel) liegt
+      unter der Schwelle → 4,99 €; liegt der Variantenpreis darüber → 0.
+      Anfertigung 1–3 Werktage, Transit AT 1–2, DE 2–3 Werktage.
     {%- endcomment -%}
     {%- if currency == 'EUR' and variant.requires_shipping -%}
     ,"shippingDetails": [
-      {%- assign shipping_countries = 'AT,DE' | split: ',' -%}
-      {%- for country in shipping_countries -%}
+      {%- assign shipping_countries = 'AT:1:2,DE:2:3' | split: ',' -%}
+      {%- for entry in shipping_countries -%}
+      {%- assign sc = entry | split: ':' -%}
       {
         "@type": "OfferShippingDetails",
-        "shippingDestination": { "@type": "DefinedRegion", "addressCountry": {{ country | json }} },
-        "shippingRate": { "@type": "MonetaryAmount", "maxValue": 4.99, "currency": "EUR" }
+        "shippingDestination": { "@type": "DefinedRegion", "addressCountry": {{ sc[0] | json }} },
+        "shippingRate": { "@type": "MonetaryAmount", "value": {{ shipping_rate | json }}, "currency": "EUR" },
+        "deliveryTime": {
+          "@type": "ShippingDeliveryTime",
+          "handlingTime": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 3, "unitCode": "DAY" },
+          "transitTime": { "@type": "QuantitativeValue", "minValue": {{ sc[1] }}, "maxValue": {{ sc[2] }}, "unitCode": "DAY" }
+        }
       }{%- unless forloop.last -%},{%- endunless -%}
       {%- endfor -%}
     ]
     {%- endif -%}
-    {%- comment -%}
-      Mixed/optional personalization cannot be classified from the title or
-      client-side checkbox. Only explicitly classified offers get a policy.
-    {%- endcomment -%}
-    {%- if return_policy == 'non_personalized' or return_policy == 'personalized' -%}
     ,"hasMerchantReturnPolicy": {
       "@type": "MerchantReturnPolicy",
       "applicableCountry": ["AT", "DE"],
-      "returnPolicyCategory": {% if return_policy == 'personalized' %}"https://schema.org/MerchantReturnNotPermitted"{% else %}"https://schema.org/MerchantReturnFiniteReturnWindow",
+      "returnPolicyCountry": "AT",
+      "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
       "merchantReturnDays": 14,
       "returnMethod": "https://schema.org/ReturnByMail",
-      "returnFees": "https://schema.org/ReturnFeesCustomerResponsibility"{% endif %}
+      "returnFees": "https://schema.org/ReturnFeesCustomerResponsibility",
+      "merchantReturnLink": {{ request.origin | append: '/policies/refund-policy' | json }},
+      "description": "Nicht personalisierte Artikel: 14 Tage Widerrufsrecht. Personalisierte (mit Namen bestickte) Artikel werden eigens angefertigt und sind vom Widerruf ausgeschlossen. Gesetzliche Gewährleistung bleibt unberührt."
     }
-    {%- endif %}
   }
 }
 {%- endcapture -%}

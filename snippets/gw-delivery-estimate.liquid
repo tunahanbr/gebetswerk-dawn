@@ -15,7 +15,7 @@
     auto_express  - true        beobachtet die Express-Checkbox der Produktseite
                                  und schaltet automatisch um
     compact       - true        kompaktere Darstellung (z. B. Cart-Drawer)
-    label / standard_note / express_note / express_hint
+    label / standard_note / express_note / express_hint / fallback_text
                   - Text-Overrides; gewinnen gegenüber s
 
   Verwendung:
@@ -27,7 +27,12 @@
 
 {%- liquid
   assign gw_label = label | default: s.delivery_label | default: 'Voraussichtliche Lieferung'
-  assign gw_std_note = standard_note | default: s.delivery_standard_text | default: 'Standard-Anfertigung: 2–4 Werktage + Versand (AT 1–2, DE 2–4 Tage).'
+  assign gw_std_note = standard_note | default: s.delivery_standard_text | default: 'Standard-Anfertigung: 1–3 Werktage + Versand (AT 1–2, DE 2–3 Tage).'
+  comment
+    Serverseitiger Text im HTML für Crawler/KI ohne JavaScript. Das JS ersetzt
+    ihn wie bisher durch das konkrete Datum.
+  endcomment
+  assign gw_fallback = fallback_text | default: s.delivery_fallback_text | default: 'Anfertigung in 1–3 Werktagen. Versand nach Österreich 1–2 Werktage, nach Deutschland 2–3 Werktage. Mit Expressanfertigung schneller.'
   assign gw_exp_note = express_note | default: s.delivery_express_text | default: 'Wir starten sofort mit deiner Bestellung – bevorzugt vor allen anderen.'
   assign gw_hint = express_hint | default: s.delivery_express_hint | default: 'Das genaue Zustelldatum hängt zusätzlich vom Versanddienstleister ab.'
   assign gw_cutoff = s.delivery_cutoff | default: '14:00'
@@ -72,10 +77,10 @@
   data-ship-days="{{ gw_ship_days }}"
   data-sat-delivery="{{ gw_sat_delivery }}"
   data-cutoff="{{ gw_cutoff }}"
-  data-prod-min="{{ s.delivery_prod_min | default: 2 }}"
-  data-prod-max="{{ s.delivery_prod_max | default: 4 }}"
+  data-prod-min="{{ s.delivery_prod_min | default: 1 }}"
+  data-prod-max="{{ s.delivery_prod_max | default: 3 }}"
   data-ship-min="{{ s.delivery_ship_min | default: 1 }}"
-  data-ship-max="{{ s.delivery_ship_max | default: 4 }}"
+  data-ship-max="{{ s.delivery_ship_max | default: 3 }}"
   data-exp-prod-min="{{ s.delivery_exp_prod_min | default: 1 }}"
   data-exp-prod-max="{{ s.delivery_exp_prod_max | default: 1 }}"
   data-exp-ship-min="{{ s.delivery_exp_ship_min | default: 1 }}"
@@ -89,7 +94,7 @@
     </span>
     <div class="gw-delivery__body">
       <p class="gw-delivery__label">{{ gw_label }}</p>
-      <p class="gw-delivery__date" data-date>…</p>
+      <p class="gw-delivery__date gw-delivery__date--fallback" data-date>{{ gw_fallback }}</p>
       <p class="gw-delivery__note">{{ gw_std_note }}</p>
     </div>
   </div>

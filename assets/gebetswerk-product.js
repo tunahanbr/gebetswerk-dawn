@@ -465,6 +465,8 @@
     /* Ausverkauft-Zustand: Seite ausgrauen (Bild, Badge, Optionen) */
     const page = document.getElementById('gw-product-page');
     if (page) page.classList.toggle('is-soldout', !state.available);
+    const soldBadge = $('gw-soldout-badge');
+    if (soldBadge) soldBadge.textContent = state.available ? '' : STRINGS.soldOut;
 
     /* Update form input */
     const input = $('gw-variant-id');

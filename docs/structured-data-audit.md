@@ -1,5 +1,11 @@
 # Strukturierte Daten: Analyse, Korrekturen und Freigabe
 
+> **Update 17.12.2026 – KI-/Crawler-Lesbarkeit (ersetzt Teile von Abschnitt 1–5):**
+> - Das Theme gibt jetzt **genau ein** vollständiges Product-JSON-LD aus, inkl. `aggregateRating` (live aus `reviews.rating` / `reviews.rating_count`, abschaltbar per Produkt-Metafeld `seo.theme_rating_enabled = false`), `shippingDetails` für AT/DE (4,99 €, 0 € ab Schwelle `free_shipping_de_threshold_cents`; Anfertigung 1–3, Transit AT 1–2 / DE 2–3 Tage) und `hasMerchantReturnPolicy` (14 Tage für den nicht personalisierten Grundartikel; Ausschluss personalisierter Artikel in `description` + Link auf die Widerrufsrichtlinie).
+> - Das Judge.me-eigene `jdgm-server-jld`-Script wird in `sections/gebetswerk-reviews.liquid` serverseitig aus dem App-Block entfernt (Einstellung „Judge.me-Product-JSON-LD unterdrücken“). Sauberer ist zusätzlich: Judge.me → Google, SEO and AI → „Add JSON-LD snippets“ aus.
+> - Organization ist jetzt `OnlineStore` mit E-Mail, Instagram und ohne leere `sameAs`-Einträge.
+> - **Offenes Risiko aus Abschnitt 2 bleibt:** Enthält die Gesamtbewertung importierte Etsy-Bewertungen, verstößt `aggregateRating` gegen Googles Review-Snippet-Richtlinien. Dann `seo.theme_rating_enabled = false` setzen oder die Importe in Judge.me aus der Produktbewertung herausnehmen.
+
 Stand: 14.10.2026. Änderungen ausschließlich lokal; kein Theme-Upload, keine Veröffentlichung und keine Änderung in Shopify Admin, Judge.me oder Merchant Center.
 
 ## 1. Nachgewiesene Ursachen

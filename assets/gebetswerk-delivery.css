@@ -82,5 +82,8 @@
 .gw-delivery--compact { padding: 12px 14px; margin: 14px 0 0; border-radius: 12px; }
 .gw-delivery--compact .gw-delivery__state { gap: 11px; }
 .gw-delivery--compact .gw-delivery__icon { width: 22px; height: 22px; }
+/* Serverseitiger Fallback-Text (ohne JS / bis das Datum berechnet ist) */
+.gw-delivery__date--fallback { font-size: 14px; font-weight: 500; line-height: 1.45; }
+
 .gw-delivery--compact .gw-delivery__date { font-size: 15px; }
 .gw-delivery--compact .gw-delivery__note { font-size: 12px; }

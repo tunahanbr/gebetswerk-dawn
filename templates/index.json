@@ -93,7 +93,7 @@
           "settings": {
             "step_number": "",
             "step_title": "Lieferung",
-            "step_desc": "Versandfertig in 2–4 Werktagen"
+            "step_desc": "Versandfertig in 1–3 Werktagen"
           }
         }
       },
@@ -195,14 +195,65 @@
             "review_data": "real_data",
             "max_width": 1200
           }
+        },
+        "rev-1": {
+          "type": "review_text",
+          "settings": {
+            "author": "Jasmin R.",
+            "text": "Der Teppich ist dick und ist wie beschrieben einfach toll! Super Geschenk",
+            "rating": 5,
+            "date": "Dezember 2026"
+          }
+        },
+        "rev-2": {
+          "type": "review_text",
+          "settings": {
+            "author": "Lejla Bradaric",
+            "text": "Ein wirklich wunderschöner Gebetsteppich! Ich hatte extra nachgefragt, ob eine Lieferung bis zum 04.12. möglich wäre, und es hat tatsächlich pünktlich geklappt. Ich habe mich riesig darüber gefreut! Vielen lieben Dank für die Mühe und den herzlichen Service.",
+            "rating": 5,
+            "date": "Dezember 2026"
+          }
+        },
+        "rev-3": {
+          "type": "review_text",
+          "settings": {
+            "author": "Rumeysa",
+            "text": "Ich bin rundum zufrieden! Der Verkäufer war sehr freundlich und zuvorkommend und hat sogar extra noch einmal nachgefragt. Der Gebetsteppich hat eine wirklich tolle Qualität und fühlt sich hochwertig an. Alles bestens, klare Kaufempfehlung",
+            "rating": 5,
+            "date": "November 2026"
+          }
+        },
+        "rev-4": {
+          "type": "review_text",
+          "settings": {
+            "author": "Gizem Ulusoy",
+            "text": "Super schönes und qualitatives Gebetsteppich.. kann ich nur Weiterempfehlen",
+            "rating": 5,
+            "date": "Dezember 2026"
+          }
+        },
+        "rev-5": {
+          "type": "review_text",
+          "settings": {
+            "author": "tugce akyüz",
+            "text": "Genau wie beschrieben! sehr schön, qualitativ und schneller Versand . immer wieder gerne :)",
+            "rating": 5,
+            "date": "September 2026"
+          }
         }
       },
       "block_order": [
-        "judge_me_reviews_review_widget_homepage_wAPHVW"
+        "judge_me_reviews_review_widget_homepage_wAPHVW",
+        "rev-1",
+        "rev-2",
+        "rev-3",
+        "rev-4",
+        "rev-5"
       ],
       "settings": {
         "eyebrow": "Kundenbewertungen",
-        "heading": "Was unsere Kunden sagen"
+        "heading": "Was unsere Kunden sagen",
+        "strip_app_schema": true
       }
     },
     "gebetswerk_faq": {

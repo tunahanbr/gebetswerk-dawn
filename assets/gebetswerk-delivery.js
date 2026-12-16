@@ -111,6 +111,7 @@
 
     el.querySelectorAll('[data-date]').forEach(function (span) {
       span.textContent = text;
+      span.classList.remove('gw-delivery__date--fallback');
     });
     el.querySelectorAll('[data-state]').forEach(function (row) {
       row.hidden = (row.dataset.state === 'express') !== express;

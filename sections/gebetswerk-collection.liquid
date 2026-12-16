@@ -32,7 +32,26 @@
     {%- comment -%} Product count bar {%- endcomment -%}
     <div class="gw-col-meta">
       {%- if col != blank -%}
-        <span class="gw-col-meta__count">{{ col.products_count }} Produkte</span>
+        {%- comment -%}
+          Zählt die tatsächlich angezeigten Karten: Produkte mit Farb-Option
+          erscheinen als eine Karte pro Farbe (5 Farben → „5 Produkte“).
+        {%- endcomment -%}
+        {%- assign card_count = 0 -%}
+        {%- for p in col.products -%}
+          {%- assign p_colors = 0 -%}
+          {%- for opt in p.options_with_values -%}
+            {%- assign opt_lower = opt.name | downcase -%}
+            {%- if opt_lower == 'farbe' or opt_lower == 'color' or opt_lower == 'colour' or opt_lower == 'farben' -%}
+              {%- assign p_colors = opt.values.size -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if p_colors > 0 -%}
+            {%- assign card_count = card_count | plus: p_colors -%}
+          {%- else -%}
+            {%- assign card_count = card_count | plus: 1 -%}
+          {%- endif -%}
+        {%- endfor -%}
+        <span class="gw-col-meta__count">{{ card_count }} {% if card_count == 1 %}Produkt{% else %}Produkte{% endif %}</span>
       {%- endif -%}
     </div>
 
