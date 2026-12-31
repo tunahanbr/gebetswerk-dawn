@@ -49,9 +49,10 @@
                 <button class="gw-discount-form__button" type="submit">Einlösen</button>
                 <p class="gw-discount-form__status" data-discount-status hidden role="status"></p>
               </form>
-              {%- if cart.cart_level_discount_applications.size > 0 -%}
+              {%- assign codes = cart.discount_applications | where: 'type', 'discount_code' -%}
+              {%- if codes.size > 0 -%}
                 <ul class="gw-cart-discount__applied" role="list" aria-label="Angewendete Gutscheine">
-                  {%- for discount in cart.cart_level_discount_applications -%}
+                  {%- for discount in codes -%}
                     <li>
                       <span>{{ discount.title | escape }} <span>−{{ discount.total_allocated_amount | money }}</span></span>
                       <button type="button" class="gw-discount-remove" data-gw-remove-discount data-discount-update-url="{{ routes.cart_update_url }}.js">Entfernen</button>

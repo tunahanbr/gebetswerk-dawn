@@ -28,11 +28,22 @@
     return daten;
   }
 
+  /* Shopify gibt Texte in item_components HTML-codiert aus („Ali &amp; Fatima“) */
+  function klartext(properties) {
+    const feld = document.createElement('textarea');
+    return Object.fromEntries(Object.entries(properties || {}).map(([k, v]) => {
+      if (typeof v !== 'string' || !v.includes('&')) return [k, v];
+      feld.innerHTML = v;
+      return [k, feld.value];
+    }));
+  }
+
   async function daten() {
     const antwort = await fetch(CART_URL + '?view=gw-upsell-data', { headers: { Accept: 'text/html' } });
     if (!antwort.ok) throw new Error('cart-data');
     const d = await antwort.json();
     if (!d.cart || !Array.isArray(d.componentGroups)) throw new Error('cart-data');
+    d.componentGroups.forEach(g => g.components.forEach(c => { c.properties = klartext(c.properties); }));
     return d;
   }
 

@@ -30,31 +30,40 @@
   assign anzahl = 0
   assign aktionsrabatt = 0
   assign alle_express = true
+  assign code_prozent = 0
   for item in cart.items
     if item.properties['_TeppichVariant'] != blank or item.product_id != rug.id
       continue
     endif
     assign menge = item.quantity
+    assign angaben = item.properties
     for c in item.item_components
       if c.product_id == item.product_id and c.variant_id == item.variant_id
         assign menge = c.quantity
+        assign angaben = c.properties
       endif
     endfor
     assign anzahl = anzahl | plus: menge
-    if item.properties['Expressanfertigung'] == blank
+    if angaben['Expressanfertigung'] == blank
       assign alle_express = false
     endif
+    comment
+      Automatische Rabatte liefert Shopify hier mit leerem type (geprüft 31.12.2026),
+      Codes immer mit 'discount_code'.
+    endcomment
     for d in item.line_level_discount_allocations
-      if d.discount_application.type == 'automatic'
+      if d.discount_application.type != 'discount_code'
         assign aktionsrabatt = aktionsrabatt | plus: d.amount
+      elsif d.discount_application.value_type == 'percentage'
+        assign code_prozent = d.discount_application.value | times: 1.0
       endif
     endfor
   endfor
 
   comment
-    Prozent-Code auf den ganzen Warenkorb (WILLKOMMEN10)
+    Prozent-Code auf den ganzen Warenkorb (WILLKOMMEN10). Codes nur auf den Teppich
+    (NARE10 …) stehen oben an der Zeile und gelten dort inklusive Name und Extras.
   endcomment
-  assign code_prozent = 0
   for d in cart.cart_level_discount_applications
     if d.value_type == 'percentage' and d.target_selection == 'all'
       assign code_prozent = d.value | times: 1.0
@@ -146,10 +155,16 @@
       {%- liquid
         assign ref = item.properties['_ref'] | default: ''
         assign menge = item.quantity
+        comment
+          Die zusammengefasste Zeile enthält nicht alle Angaben (Express fehlt),
+          der Teppich in item_components schon.
+        endcomment
+        assign angaben = item.properties
         for c in item.item_components
           if c.product_id == item.product_id and c.variant_id == item.variant_id
             assign ref = c.properties['_ref'] | default: ref
             assign menge = c.quantity
+            assign angaben = c.properties
           endif
         endfor
         assign preis = item.final_line_price
@@ -169,7 +184,7 @@
       -%}
       {%- capture details -%}
         {%- if item.product.has_only_default_variant == false -%}Farbe: {{ item.variant.title | escape }}{%- endif -%}
-        {%- for p in item.properties -%}
+        {%- for p in angaben -%}
           {%- assign erstes = p.first | slice: 0 -%}
           {%- if p.last == blank or erstes == '_' or p.first == 'Name 1' or p.first == 'Name 2' -%}{%- continue -%}{%- endif -%}
           {%- liquid
@@ -183,10 +198,10 @@
                 assign label = 'Position'
             endcase
           -%}
-          , {{ label | escape }}{% if p.last != 'Ja' %}: {{ p.last | escape }}{% endif %}
+          , {{ label | escape_once }}{% if p.last != 'Ja' %}: {{ p.last | escape_once }}{% endif %}
         {%- endfor -%}
       {%- endcapture -%}
-      <li class="gw-teppich" data-gw-teppich data-key="{{ item.key | escape }}" data-ref="{{ ref | escape }}" data-name="{{ name | escape }}">
+      <li class="gw-teppich" data-gw-teppich data-key="{{ item.key | escape }}" data-ref="{{ ref | escape }}" data-name="{{ name | escape_once }}">
         <a href="{{ item.url }}" class="gw-teppich__bild" tabindex="-1" aria-hidden="true">
           {%- if item.image -%}
             <img src="{{ item.image | image_url: width: 300 }}" alt="" width="150" height="{{ 150 | divided_by: item.image.aspect_ratio | round }}" loading="lazy">
@@ -201,14 +216,14 @@
             </p>
           </div>
           {%- if name != '' or menge > 1 -%}
-            <p class="gw-teppich__name" dir="auto">{{ name | default: 'Ohne Namen' | escape }}{% if menge > 1 %} <span class="gw-teppich__menge">× {{ menge }}</span>{% endif %}</p>
+            <p class="gw-teppich__name" dir="auto">{{ name | default: 'Ohne Namen' | escape_once }}{% if menge > 1 %} <span class="gw-teppich__menge">× {{ menge }}</span>{% endif %}</p>
           {%- endif -%}
           <p class="gw-teppich__details">{{ details | strip_newlines | replace: ' ,', ',' | strip }}</p>
           <div class="gw-teppich__links">
             {%- if ref != '' and item.product_id == rug.id -%}
-              <a href="{{ rug.url }}?bearbeiten={{ ref | url_encode }}" class="gw-textlink gw-textlink--stark" data-gw-bearbeiten aria-label="Teppich{% if name != '' %} für {{ name | escape }}{% endif %} bearbeiten">Bearbeiten</a>
+              <a href="{{ rug.url }}?bearbeiten={{ ref | url_encode }}" class="gw-textlink gw-textlink--stark" data-gw-bearbeiten aria-label="Teppich{% if name != '' %} für {{ name | escape_once }}{% endif %} bearbeiten">Bearbeiten</a>
             {%- endif -%}
-            <button type="button" class="gw-textlink" data-gw-entfernen aria-label="{% if name != '' %}Teppich für {{ name | escape }}{% else %}{{ item.product.title | escape }}{% endif %} entfernen">Entfernen</button>
+            <button type="button" class="gw-textlink" data-gw-entfernen aria-label="{% if name != '' %}Teppich für {{ name | escape_once }}{% else %}{{ item.product.title | escape }}{% endif %} entfernen">Entfernen</button>
           </div>
         </div>
       </li>
@@ -269,13 +284,13 @@
   -%}
   <div class="gw-summen">
     {%- if namen.size > 0 -%}
-      <p class="gw-namen-check">{% if namen.size == 1 %}Stimmt der Name?{% else %}Stimmen die Namen?{% endif %} Wir sticken genau so: <strong>{{ namen | join: ', ' | escape }}</strong></p>
+      <p class="gw-namen-check">{% if namen.size == 1 %}Stimmt der Name?{% else %}Stimmen die Namen?{% endif %} Wir sticken genau so: <strong>{{ namen | join: ', ' | escape_once }}</strong></p>
     {%- endif -%}
     {%- if aktionsrabatt > 0 -%}
       <p class="gw-summen__zeile is-rabatt"><span>Du sparst{% if prozent > 0 %} mit {{ prozent }} % Rabatt{% endif %}</span><span>{% render 'gw-eur', cents: aktionsrabatt, voll: true %}</span></p>
     {%- endif -%}
     {%- if anderer_rabatt > 0 -%}
-      <p class="gw-summen__zeile is-rabatt"><span>Rabatt{% for d in cart.cart_level_discount_applications %} {{ d.title | escape }}{% endfor %}</span><span>−{% render 'gw-eur', cents: anderer_rabatt, voll: true %}</span></p>
+      <p class="gw-summen__zeile is-rabatt"><span>Rabatt{% for d in cart.discount_applications %}{% if d.type == 'discount_code' %} {{ d.title | escape }}{% endif %}{% endfor %}</span><span>−{% render 'gw-eur', cents: anderer_rabatt, voll: true %}</span></p>
     {%- endif -%}
     <p class="gw-summen__zeile"><span>Versand</span><span>{% if versand > 0 %}{% render 'gw-eur', cents: versand, voll: true %}{% else %}<strong class="gw-summen__gratis">gratis</strong>{% endif %}</span></p>
     <p class="gw-summen__zeile is-gesamt" role="status"><span>Gesamt <small>inkl. MwSt.</small></span><span class="gw-summen__betrag">{% render 'gw-eur', cents: gesamt, voll: true %}</span></p>
