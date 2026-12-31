@@ -1,5 +1,6 @@
 {{ 'gebetswerk-cart-page.css' | asset_url | stylesheet_tag }}
-{%- assign free_shipping_de_threshold = settings.free_shipping_de_threshold_cents | default: 4000 | plus: 0 -%}
+{%- comment -%} gebetswerk-cart-actions.js ersetzt den Inhalt von #gw-cart-root nach jeder Änderung {%- endcomment -%}
+<div id="gw-cart-root">
 {%- if cart.item_count == 0 -%}
 
   {%- comment -%} ── Leerer Warenkorb ── {%- endcomment -%}
@@ -28,104 +29,9 @@
 
       {%- comment -%} ══ ITEMS ══ {%- endcomment -%}
       <div class="gw-cart-items" id="gw-cart-items">
-        <form action="{{ routes.cart_url }}" method="post" id="gw-cart-form">
-
-          {%- for item in cart.items -%}
-
-            {%- comment -%} Skip add-on items — they are rendered under their parent below {%- endcomment -%}
-            {%- assign is_addon = false -%}
-            {%- for p in item.properties -%}
-              {%- if p.first == '_TeppichVariant' -%}
-                {%- assign is_addon = true -%}
-              {%- endif -%}
-            {%- endfor -%}
-            {%- if is_addon -%}{%- continue -%}{%- endif -%}
-            {%- assign display_quantity = item.quantity -%}
-            {%- for component in item.item_components -%}
-              {%- if component.product_id == item.product_id and component.variant_id == item.variant_id -%}
-                {%- assign display_quantity = component.quantity -%}
-              {%- endif -%}
-            {%- endfor -%}
-            {%- assign item_ref = '' -%}
-            {%- for p in item.properties -%}
-              {%- if p.first == '_ref' -%}{%- assign item_ref = p.last -%}{%- endif -%}
-            {%- endfor -%}
-
-            {%- comment -%} ── Haupt-Produkt ── {%- endcomment -%}
-            <div class="gw-cart-item" data-key="{{ item.key | escape }}" data-ref="{{ item_ref | escape }}">
-
-              <a href="{{ item.url }}" class="gw-cart-item__img-link">
-                {%- if item.image -%}
-                  <img src="{{ item.image | image_url: width: 300 }}" alt="{{ item.title | escape }}" width="150" height="{{ 150 | divided_by: item.image.aspect_ratio | round }}" loading="lazy" class="gw-cart-item__img">
-                {%- else -%}
-                  <div class="gw-cart-item__img-placeholder">{{ 'product-apparel-1' | placeholder_svg_tag }}</div>
-                {%- endif -%}
-              </a>
-
-              <div class="gw-cart-item__info">
-                <div class="gw-cart-item__top">
-                  <div>
-                    <p class="gw-cart-item__vendor">{{ item.vendor | escape }}</p>
-                    <a href="{{ item.url }}" class="gw-cart-item__name">{{ item.product.title | escape }}</a>
-                    {%- unless item.variant.title == 'Default Title' -%}
-                      <p class="gw-cart-item__variant">{{ item.variant.title | escape }}</p>
-                    {%- endunless -%}
-                  </div>
-                  {%- assign group_price = item.final_line_price -%}
-                  {%- if item_ref != '' -%}
-                    {%- for addon in cart.items -%}
-                      {%- assign addon_ref = '' -%}
-                      {%- assign addon_is_addon = false -%}
-                      {%- for ap in addon.properties -%}
-                        {%- if ap.first == '_ref' -%}{%- assign addon_ref = ap.last -%}{%- endif -%}
-                        {%- if ap.first == '_TeppichVariant' -%}{%- assign addon_is_addon = true -%}{%- endif -%}
-                      {%- endfor -%}
-                      {%- if addon_is_addon and addon_ref == item_ref -%}
-                        {%- assign group_price = group_price | plus: addon.final_line_price -%}
-                      {%- endif -%}
-                    {%- endfor -%}
-                  {%- endif -%}
-                  <p class="gw-cart-item__price">{{ group_price | money }}</p>
-                </div>
-
-                {%- comment -%} Bestellübersicht wie auf der Produktseite {%- endcomment -%}
-                {%- assign has_summary = false -%}
-                {%- for p in item.properties -%}
-                  {%- unless p.first == blank or p.first contains '_' or p.last == blank -%}
-                    {%- assign has_summary = true -%}
-                  {%- endunless -%}
-                {%- endfor -%}
-                {%- if has_summary -%}
-                  <ul class="gw-cart-item__order-summary">
-                    {%- for p in item.properties -%}
-                      {%- unless p.first == blank or p.first contains '_' or p.last == blank -%}
-                        <li>
-                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="2 8 6 12 14 4"/></svg>
-                          <span>{{ p.first | escape }}: <strong>{{ p.last | escape }}</strong></span>
-                        </li>
-                      {%- endunless -%}
-                    {%- endfor -%}
-                  </ul>
-                {%- endif -%}
-
-                <div class="gw-cart-item__actions">
-                  <div class="gw-cart-qty" aria-label="Menge">
-                    <button type="button" class="gw-cart-qty__btn" data-qty-change="-1" aria-label="Menge verringern">−</button>
-                    <span class="gw-cart-qty__val" aria-live="polite">{{ display_quantity }}</span>
-                    <button type="button" class="gw-cart-qty__btn" data-qty-change="1" aria-label="Menge erhöhen">+</button>
-                  </div>
-                  <button type="button" class="gw-cart-item__remove" data-key="{{ item.key }}" aria-label="Entfernen">
-                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6h14M8 6V4h4v2M16 6l-1 11H5L4 6"/></svg>
-                    Entfernen
-                  </button>
-                </div>
-
-              </div>
-            </div>
-
-          {%- endfor -%}
-
-        </form>
+        {% render 'gw-cart-teile', teil: 'leiste', kontext: 'page' %}
+        {% render 'gw-cart-teile', teil: 'teppiche', kontext: 'page' %}
+        {% render 'gw-cart-teile', teil: 'angebote', kontext: 'page' %}
       </div>
 
       {%- comment -%} ══ SUMMARY ══ {%- endcomment -%}
@@ -133,26 +39,6 @@
         <div class="gw-cart-summary__box">
 
           <h2 class="gw-cart-summary__title">{{ section.settings.summary_title | default: 'Bestellübersicht' }}</h2>
-
-          <div class="gw-cart-summary__rows">
-            <div class="gw-cart-summary__row">
-              <span>{{ section.settings.subtotal_label | default: 'Zwischensumme' }}</span>
-              <span id="gw-cart-subtotal">{{ cart.total_price | money }}</span>
-            </div>
-            <div class="gw-cart-summary__row gw-cart-summary__row--shipping">
-              <span>{{ section.settings.shipping_label | default: 'Versand' }}</span>
-              <span>
-                {%- if cart.total_price >= free_shipping_de_threshold -%}
-                  <span class="gw-cart-summary__free">{{ section.settings.shipping_free_label | default: 'Kostenlos' }}</span>
-                {%- else -%}
-                  {{ section.settings.shipping_price_text | default: 'Wird im Checkout berechnet' }}
-                {%- endif -%}
-              </span>
-            </div>
-
-          </div>
-
-          {% render 'gw-cart-upsell', context: 'page' %}
 
           <details class="gw-cart-discount">
             <summary class="gw-cart-discount__label">Gutscheincode</summary>
@@ -176,49 +62,18 @@
             </div>
           </details>
 
-          <div class="gw-cart-summary__total">
-            <span>{{ section.settings.total_label | default: 'Gesamt' }}</span>
-            <span id="gw-cart-total">{{ cart.total_price | money }}</span>
-          </div>
-          <p class="gw-cart-summary__tax">{{ section.settings.tax_note | default: 'inkl. MwSt.' }}</p>
+          {% render 'gw-cart-teile', teil: 'infos', kontext: 'page' %}
+          {% render 'gw-cart-teile', teil: 'summen', kontext: 'page' %}
 
           <a href="/checkout" class="gw-cart-checkout-btn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            {{ section.settings.checkout_label | default: 'Sicher zur Kasse' }}
+            {{ section.settings.checkout_label | default: 'Zur Kasse' }}
           </a>
+          <p class="gw-zahlarten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{{ settings.cart_payment_note | escape }}</p>
 
           <a href="{{ routes.all_products_collection_url }}" class="gw-cart-continue">
             {{ section.settings.continue_label | default: '← Weiter einkaufen' }}
           </a>
-
-          {%- comment -%} Trust badges — eigene Blöcke im Theme-Editor {%- endcomment -%}
-          {%- assign trust_blocks = section.blocks | where: 'type', 'trust_item' -%}
-          {%- if trust_blocks.size > 0 -%}
-            <div class="gw-cart-trust">
-              {%- for block in trust_blocks -%}
-                <div class="gw-cart-trust__item" {{ block.shopify_attributes }}>
-                  {%- case block.settings.icon -%}
-                    {%- when 'lock' -%}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    {%- when 'shield' -%}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    {%- when 'heart' -%}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                    {%- when 'clock' -%}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    {%- when 'truck' -%}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-                    {%- when 'gift' -%}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
-                    {%- when 'check' -%}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                  {%- endcase -%}
-                  <span>{{ block.settings.label }}</span>
-                </div>
-              {%- endfor -%}
-            </div>
-          {%- endif -%}
-
-          {%- comment -%} Payment icons {%- endcomment -%}
-          <p class="gw-cart-payment-label">{{ section.settings.payment_label | default: 'Wir akzeptieren' }}</p>
-          <div class="gw-cart-payment">
-            {%- for type in shop.enabled_payment_types -%}
-              {{ type | payment_type_svg_tag: class: 'gw-cart-payment__icon' }}
-            {%- endfor -%}
-          </div>
 
         </div>
       </aside>
@@ -228,107 +83,7 @@
 </div>
 
 {%- endif -%}
-
-
-<script>
-(function () {
-  const page = document.getElementById('gw-cart-page');
-  if (!page) return;
-
-  const CART_JS_URL = '{{ routes.cart_url }}.js';
-  const CART_UPDATE_URL = '{{ routes.cart_update_url }}.js';
-
-  function isAddon(item) {
-    return item.properties && item.properties._TeppichVariant !== undefined && item.properties._TeppichVariant !== null;
-  }
-
-  /* Menge für den Teppich UND alle per _ref gekoppelten Aufpreis-Zeilen in
-     einem Aufruf setzen — danach neu laden, damit alle Preise aus Liquid
-     konsistent neu berechnet werden. */
-  async function updateGroup(key, ref, qty) {
-    if (window.gwCartMutation) return;
-    await window.gwSyncAddons?.();
-    if (window.gwCartMutation) return;
-    window.gwCartMutation = true;
-    page.setAttribute('aria-busy', 'true');
-    const controls = [...page.querySelectorAll('button, a')].map(element => [element, element.inert]);
-    controls.forEach(([element]) => { element.inert = true; });
-    const request = async (url, body) => {
-      const response = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { Accept: 'text/html' } });
-      const data = await response.json();
-      if (!response.ok || data.errors || data.status >= 400) throw new Error('cart-request');
-      return data;
-    };
-    const dataUrl = '{{ routes.cart_url }}?view=gw-upsell-data';
-    const changeUrl = '{{ routes.cart_change_url }}.js';
-    const addUrl = '{{ routes.cart_add_url }}.js';
-    try {
-      const data = await request(dataUrl);
-      const components = data.componentGroups.find(group => group.parentKey === key)?.components || [];
-      if (components.length) {
-        const parent = data.cart.items.find(item => item.key === key);
-        const base = components.find(item => item.product_id === parent.product_id && item.variant_id === parent.variant_id);
-        if (!base?.properties?._ref) throw new Error('group-missing');
-        const oldItems = components.map(item => ({ id: item.variant_id, quantity: item.quantity, properties: item.properties }));
-        // This store's transform emits quantity=1 for the merged line. Rebuild the
-        // same components at the requested quantities; changing the merged count
-        // would multiply its prices instead of setting an absolute rug quantity.
-        await request(changeUrl, { id: key, quantity: 0 });
-        if (qty > 0) {
-          try {
-            await request(addUrl, { items: oldItems.map(item => ({ ...item, quantity: qty * item.quantity / base.quantity })) });
-          } catch (error) {
-            const partial = await request(dataUrl);
-            const group = partial.componentGroups.find(group => group.components.some(item => item.properties._ref === base.properties._ref));
-            if (group) await request(changeUrl, { id: group.parentKey, quantity: 0 });
-            await request(addUrl, { items: oldItems });
-            throw error;
-          }
-        }
-      } else {
-        const updates = { [key]: qty };
-        if (ref) data.cart.items.forEach(item => {
-          if (isAddon(item) && item.properties._ref === ref) updates[item.key] = qty;
-        });
-        await request(CART_UPDATE_URL, { updates });
-      }
-      location.reload();
-    } catch (error) {
-      let message = page.querySelector('[data-cart-group-error]');
-      if (!message) {
-        message = document.createElement('p');
-        message.dataset.cartGroupError = '';
-        message.setAttribute('role', 'alert');
-        page.querySelector('.gw-cart-summary__box').prepend(message);
-      }
-      message.textContent = 'Die Menge konnte nicht vollständig aktualisiert werden. Bitte lade den Warenkorb neu und prüfe deine Artikel.';
-      page.querySelectorAll('button').forEach(button => { button.disabled = false; });
-    } finally {
-      window.gwCartMutation = false;
-      page.removeAttribute('aria-busy');
-      controls.forEach(([element, inert]) => { element.inert = inert; });
-    }
-  }
-
-  page.addEventListener('click', e => {
-    const qtyBtn = e.target.closest('[data-qty-change]');
-    if (qtyBtn) {
-      const itemEl = qtyBtn.closest('.gw-cart-item');
-      const val = itemEl.querySelector('.gw-cart-qty__val');
-      const next = Math.max(0, parseInt(val.textContent, 10) + parseInt(qtyBtn.dataset.qtyChange, 10));
-      itemEl.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      updateGroup(itemEl.dataset.key, itemEl.dataset.ref, next);
-      return;
-    }
-    const removeBtn = e.target.closest('.gw-cart-item__remove');
-    if (removeBtn) {
-      const itemEl = removeBtn.closest('.gw-cart-item');
-      itemEl.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      updateGroup(itemEl.dataset.key, itemEl.dataset.ref, 0);
-    }
-  });
-})();
-</script>
+</div>
 
 {% schema %}
 {
@@ -343,54 +98,13 @@
     { "type": "text", "id": "empty_button", "label": "Button-Text", "default": "Zur Kollektion" },
     { "type": "header", "content": "🧾 Bestellübersicht" },
     { "type": "text", "id": "summary_title", "label": "Überschrift", "default": "Bestellübersicht" },
-    { "type": "text", "id": "subtotal_label", "label": "Zwischensumme-Label", "default": "Zwischensumme" },
-    { "type": "text", "id": "shipping_label", "label": "Versand-Label", "default": "Versand" },
-    { "type": "text", "id": "shipping_price_text", "label": "Versandkosten (Anzeige)", "default": "Wird im Checkout berechnet", "info": "Nur Anzeige — die echten Versandkosten kommen aus den Shopify-Versandeinstellungen. Das Zielland ist erst im Checkout bekannt." },
-    { "type": "text", "id": "shipinfo_label", "label": "Label der Länder-Aufklappliste", "default": "Versandkosten je Land", "info": "Die Länder-Liste selbst pflegst du unter Theme-Einstellungen → Warenkorb → „Versandkosten je Land“" },
-    { "type": "text", "id": "shipping_free_label", "label": "Text bei kostenlosem Versand", "default": "Kostenlos" },
-    { "type": "text", "id": "total_label", "label": "Gesamt-Label", "default": "Gesamt" },
-    { "type": "text", "id": "tax_note", "label": "Steuer-Hinweis", "default": "inkl. MwSt." },
-    { "type": "header", "content": "🚚 Kostenloser-Versand-Balken" },
-    { "type": "text", "id": "freeship_remaining", "label": "Text (Betrag fehlt noch)", "default": "Nur noch [Betrag] bis zum kostenlosen Versand.", "info": "[Betrag] wird automatisch durch den Restbetrag ersetzt" },
-    { "type": "text", "id": "freeship_done", "label": "Text (Ziel erreicht)", "default": "🎉 Glückwunsch! Dein Versand ist kostenlos." },
     { "type": "header", "content": "🔘 Buttons" },
-    { "type": "text", "id": "checkout_label", "label": "Zur-Kasse-Button", "default": "Sicher zur Kasse" },
-    { "type": "text", "id": "continue_label", "label": "Weiter-einkaufen-Link", "default": "← Weiter einkaufen" },
-    { "type": "text", "id": "payment_label", "label": "Text über den Zahlungsarten", "default": "Wir akzeptieren" }
-  ],
-  "blocks": [
-    {
-      "type": "trust_item",
-      "name": "✅ Vertrauens-Badge",
-      "limit": 4,
-      "settings": [
-        {
-          "type": "select",
-          "id": "icon",
-          "label": "Icon",
-          "options": [
-            { "value": "lock",   "label": "🔒 Schloss (Sicherheit)" },
-            { "value": "shield", "label": "🛡️ Schild (Garantie)" },
-            { "value": "heart",  "label": "❤️ Herz (Handarbeit)" },
-            { "value": "clock",  "label": "🕐 Uhr (Lieferzeit)" },
-            { "value": "truck",  "label": "🚚 LKW (Versand)" },
-            { "value": "gift",   "label": "🎁 Geschenk (Verpackung)" },
-            { "value": "check",  "label": "✓ Haken (Bestätigung)" }
-          ],
-          "default": "check"
-        },
-        { "type": "text", "id": "label", "label": "Text", "default": "SSL-gesichert" }
-      ]
-    }
+    { "type": "text", "id": "checkout_label", "label": "Zur-Kasse-Button", "default": "Zur Kasse" },
+    { "type": "text", "id": "continue_label", "label": "Weiter-einkaufen-Link", "default": "← Weiter einkaufen" }
   ],
   "presets": [
     {
-      "name": "Warenkorb – Gebetswerk",
-      "blocks": [
-        { "type": "trust_item", "settings": { "icon": "lock",  "label": "Sichere Zahlung" } },
-        { "type": "trust_item", "settings": { "icon": "heart", "label": "Gefertigt in Österreich" } },
-        { "type": "trust_item", "settings": { "icon": "gift",  "label": "Geschenkfertig verpackt" } }
-      ]
+      "name": "Warenkorb – Gebetswerk"
     }
   ]
 }

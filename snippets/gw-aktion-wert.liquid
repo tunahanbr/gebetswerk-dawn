@@ -1,0 +1,74 @@
+{%- comment -%}
+  Gibt einen einzelnen Wert der Ramadan-Aktion als Text aus (mit capture + strip auslesen).
+
+  wert: 'aktiv'       → true/false   Aktion an UND jetzt zwischen Start und Ende
+        'liefersatz'  → true/false   Aktion aktiv UND Enddatum des Liefersatzes nicht vorbei
+        'start' | 'ende' | 'liefersatz_ende' → 202701150000 (leer = ungültiges Datum)
+        'ende_lang'   → 26. Februar
+        'ende_kurz'   → 26.2.
+
+  Verglichen wird die Ortszeit des Shops als Zahl JJJJMMTTHHMM – ohne Umrechnung
+  von Zeitzonen, damit „0:00 Uhr“ wirklich 0:00 Uhr in Wien ist.
+{%- endcomment -%}
+{%- liquid
+  assign gw_start = settings.aktion_start | strip | remove: '-' | remove: ' ' | remove: ':' | remove: 'T'
+  assign gw_ende = settings.aktion_ende | strip | remove: '-' | remove: ' ' | remove: ':' | remove: 'T'
+  assign gw_satz_ende = settings.aktion_liefersatz_ende | strip | remove: '-' | remove: ' ' | remove: ':' | remove: 'T'
+  if gw_start.size == 8
+    assign gw_start = gw_start | append: '0000'
+  endif
+  if gw_ende.size == 8
+    assign gw_ende = gw_ende | append: '2359'
+  endif
+  if gw_satz_ende.size == 8
+    assign gw_satz_ende = gw_satz_ende | append: '2359'
+  endif
+  if gw_start.size != 12
+    assign gw_start = ''
+  endif
+  if gw_ende.size != 12
+    assign gw_ende = ''
+  endif
+  if gw_satz_ende.size != 12
+    assign gw_satz_ende = ''
+  endif
+
+  assign gw_jetzt = 'now' | date: '%Y%m%d%H%M' | plus: 0
+  assign gw_start_zahl = gw_start | plus: 0
+  assign gw_ende_zahl = gw_ende | plus: 0
+  assign gw_satz_zahl = gw_satz_ende | plus: 0
+  assign gw_aktiv = false
+  if settings.aktion_an and gw_start_zahl > 0 and gw_ende_zahl > 0 and gw_jetzt >= gw_start_zahl and gw_jetzt <= gw_ende_zahl
+    assign gw_aktiv = true
+  endif
+
+  case wert
+    when 'aktiv'
+      echo gw_aktiv
+    when 'liefersatz'
+      if gw_aktiv and settings.aktion_liefersatz != blank and gw_jetzt <= gw_satz_zahl
+        echo true
+      else
+        echo false
+      endif
+    when 'start'
+      echo gw_start
+    when 'ende'
+      echo gw_ende
+    when 'liefersatz_ende'
+      echo gw_satz_ende
+    when 'ende_lang'
+      if gw_ende != ''
+        assign gw_monate = 'Januar,Februar,März,April,Mai,Juni,Juli,August,September,Oktober,November,Dezember' | split: ','
+        assign gw_monat = gw_ende | slice: 4, 2 | plus: 0 | minus: 1 | at_least: 0
+        assign gw_tag = gw_ende | slice: 6, 2 | plus: 0
+        echo gw_tag | append: '. ' | append: gw_monate[gw_monat]
+      endif
+    when 'ende_kurz'
+      if gw_ende != ''
+        assign gw_monat = gw_ende | slice: 4, 2 | plus: 0
+        assign gw_tag = gw_ende | slice: 6, 2 | plus: 0
+        echo gw_tag | append: '.' | append: gw_monat | append: '.'
+      endif
+  endcase
+-%}

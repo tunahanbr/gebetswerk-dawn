@@ -1,0 +1,287 @@
+{%- comment -%}
+  Gemeinsame Bausteine für Warenkorb-Drawer und /cart.
+
+  teil:    'leiste'    Stufenleiste (Aktion läuft) bzw. Versandleiste
+           'teppiche'  ein Block je Teppich, Extras nur als Text
+           'angebote'  „Fehlt noch jemand?“ und Gebetskette
+           'infos'     Lieferdatum, Verpackung, Bewertungen
+           'summen'    Namen prüfen, Ersparnis, Versand, Gesamt
+           'korb'      Stand des Warenkorbs als JSON für die Produktseite
+  kontext: 'drawer' | 'page'
+
+  Rabatte werden nie selbst berechnet, sondern so gezeigt, wie Shopify sie abzieht.
+{%- endcomment -%}
+{%- capture gw_aktiv -%}{% render 'gw-aktion-wert', wert: 'aktiv' %}{%- endcapture -%}
+{%- capture gw_basis -%}{% render 'gw-basispreis' %}{%- endcapture -%}
+{%- liquid
+  assign gw_aktiv = gw_aktiv | strip
+  assign basis = gw_basis | strip | plus: 0
+  assign rug = settings.upsell_rug_product | default: all_products['gebetsteppich']
+  assign versand_ab = settings.free_shipping_de_threshold_cents | default: 4000 | plus: 0 | at_least: 1
+  assign versand = settings.shipping_price_cents | default: 499 | plus: 0
+  if cart.total_price >= versand_ab
+    assign versand = 0
+  endif
+
+  comment
+    Teppiche zählen. Shopify fasst Teppich + Extras zu einer Zeile zusammen;
+    die echte Menge steht dann in item_components.
+  endcomment
+  assign anzahl = 0
+  assign aktionsrabatt = 0
+  assign alle_express = true
+  for item in cart.items
+    if item.properties['_TeppichVariant'] != blank or item.product_id != rug.id
+      continue
+    endif
+    assign menge = item.quantity
+    for c in item.item_components
+      if c.product_id == item.product_id and c.variant_id == item.variant_id
+        assign menge = c.quantity
+      endif
+    endfor
+    assign anzahl = anzahl | plus: menge
+    if item.properties['Expressanfertigung'] == blank
+      assign alle_express = false
+    endif
+    for d in item.line_level_discount_allocations
+      if d.discount_application.type == 'automatic'
+        assign aktionsrabatt = aktionsrabatt | plus: d.amount
+      endif
+    endfor
+  endfor
+
+  comment
+    Prozent-Code auf den ganzen Warenkorb (WILLKOMMEN10)
+  endcomment
+  assign code_prozent = 0
+  for d in cart.cart_level_discount_applications
+    if d.value_type == 'percentage' and d.target_selection == 'all'
+      assign code_prozent = d.value | times: 1.0
+    endif
+  endfor
+
+  assign menge_1 = settings.aktion_menge_1 | default: 2
+  assign menge_2 = settings.aktion_menge_2 | default: 3
+  assign cent_1 = settings.aktion_rabatt_1 | default: 539
+  assign cent_2 = settings.aktion_rabatt_2 | default: 718
+  assign prozent = 0
+  assign rabatt_jetzt = 0
+  assign rabatt_dann = 0
+  assign naechste = anzahl | plus: 1
+  if gw_aktiv == 'true'
+    if anzahl >= menge_2
+      assign prozent = settings.aktion_prozent_2 | default: 20
+      assign rabatt_jetzt = cent_2 | times: anzahl
+    elsif anzahl >= menge_1
+      assign prozent = settings.aktion_prozent_1 | default: 15
+      assign rabatt_jetzt = cent_1 | times: anzahl
+    endif
+    if naechste >= menge_2
+      assign rabatt_dann = cent_2 | times: naechste
+    elsif naechste >= menge_1
+      assign rabatt_dann = cent_1 | times: naechste
+    endif
+  endif
+  assign code_jetzt = cart.original_total_price | times: code_prozent | divided_by: 100.0 | round
+  assign code_dann = cart.original_total_price | plus: basis | times: code_prozent | divided_by: 100.0 | round
+  assign rabatt_jetzt = rabatt_jetzt | at_least: code_jetzt
+  assign rabatt_dann = rabatt_dann | at_least: code_dann
+  assign aufpreis = basis | minus: rabatt_dann | plus: rabatt_jetzt
+-%}
+
+{%- case teil -%}
+
+{%- when 'leiste' -%}
+  {%- if gw_aktiv == 'true' and anzahl > 0 -%}
+    {%- liquid
+      assign breite = 0
+      if anzahl >= menge_2
+        assign breite = 100
+      elsif anzahl >= menge_1
+        assign breite = 50
+      endif
+      assign bis_1 = menge_1 | minus: anzahl
+      assign bis_2 = menge_2 | minus: anzahl
+    -%}
+    <div class="gw-stufen">
+      <p class="gw-stufen__text" role="status">
+        {%- if anzahl >= menge_2 -%}
+          {%- if aktionsrabatt > 0 -%}Geschafft: <strong>−{{ prozent }} % auf alle Teppiche</strong>{%- else -%}<strong>{{ anzahl }} Teppiche</strong> im Warenkorb{%- endif -%}
+        {%- elsif anzahl >= menge_1 -%}
+          {% if aktionsrabatt > 0 %}Geschafft: −{{ prozent }} %! {% endif %}Noch {{ bis_2 }} Teppich{% if bis_2 > 1 %}e{% endif %} bis <strong>−{{ settings.aktion_prozent_2 | default: 20 }} %</strong>
+        {%- else -%}
+          Noch {{ bis_1 }} Teppich{% if bis_1 > 1 %}e{% endif %} bis <strong>−{{ settings.aktion_prozent_1 | default: 15 }} % {% if versand > 0 %}und Gratisversand{% elsif menge_1 == 2 %}auf beide{% else %}auf alle{% endif %}</strong>
+        {%- endif -%}
+      </p>
+      <div class="gw-stufen__linie" aria-hidden="true">
+        <span class="gw-stufen__fuellung" style="width: {{ breite }}%"></span>
+        <span class="gw-stufen__punkt is-erreicht"></span>
+        <span class="gw-stufen__punkt{% if anzahl >= menge_1 %} is-erreicht{% else %} is-naechster{% endif %}"></span>
+        <span class="gw-stufen__punkt{% if anzahl >= menge_2 %} is-erreicht{% elsif anzahl >= menge_1 %} is-naechster{% endif %}"></span>
+      </div>
+      <div class="gw-stufen__labels" aria-hidden="true">
+        <span><strong>1 Teppich</strong></span>
+        <span>{{ menge_1 }} Teppiche <strong>−{{ settings.aktion_prozent_1 | default: 15 }} %</strong></span>
+        <span{% if anzahl < menge_1 %} class="is-fern"{% endif %}>ab {{ menge_2 }} <strong>−{{ settings.aktion_prozent_2 | default: 20 }} %</strong></span>
+      </div>
+    </div>
+  {%- elsif cart.currency.iso_code == 'EUR' -%}
+    {%- liquid
+      assign fehlt = versand_ab | minus: cart.total_price | at_least: 0
+      assign fortschritt = cart.total_price | times: 100 | divided_by: versand_ab | at_most: 100
+    -%}
+    <div class="gw-upsell gw-versandleiste">
+      <div class="gw-upsell__progress" role="progressbar" aria-label="Warenwert für kostenlosen Versand nach Österreich und Deutschland" aria-valuemin="0" aria-valuemax="{{ versand_ab | divided_by: 100.0 }}" aria-valuenow="{{ cart.total_price | at_most: versand_ab | divided_by: 100.0 }}">
+        <span style="width: {{ fortschritt }}%"></span>
+      </div>
+      <p class="gw-upsell__shipping" role="status">{% if fehlt > 0 %}Noch <strong>{% render 'gw-eur', cents: fehlt, voll: true %}</strong> bis zum kostenlosen Versand.{% else %}<strong>Dein Versand ist kostenlos.</strong>{% endif %}</p>
+    </div>
+  {%- endif -%}
+
+{%- when 'teppiche' -%}
+  <ul class="gw-teppiche" role="list">
+    {%- for item in cart.items reversed -%}
+      {%- if item.properties['_TeppichVariant'] != blank -%}{%- continue -%}{%- endif -%}
+      {%- liquid
+        assign ref = item.properties['_ref'] | default: ''
+        assign menge = item.quantity
+        for c in item.item_components
+          if c.product_id == item.product_id and c.variant_id == item.variant_id
+            assign ref = c.properties['_ref'] | default: ref
+            assign menge = c.quantity
+          endif
+        endfor
+        assign preis = item.final_line_price
+        assign alt = item.original_line_price
+        if ref != ''
+          for extra in cart.items
+            if extra.properties['_TeppichVariant'] != blank and extra.properties['_ref'] == ref
+              assign preis = preis | plus: extra.final_line_price
+              assign alt = alt | plus: extra.original_line_price
+            endif
+          endfor
+        endif
+        assign name = item.properties['Name 1'] | default: ''
+        if name != '' and item.properties['Name 2'] != blank
+          assign name = name | append: ' & ' | append: item.properties['Name 2']
+        endif
+      -%}
+      {%- capture details -%}
+        {%- if item.product.has_only_default_variant == false -%}Farbe: {{ item.variant.title | escape }}{%- endif -%}
+        {%- for p in item.properties -%}
+          {%- assign erstes = p.first | slice: 0 -%}
+          {%- if p.last == blank or erstes == '_' or p.first == 'Name 1' or p.first == 'Name 2' -%}{%- continue -%}{%- endif -%}
+          {%- liquid
+            assign label = p.first
+            case p.first
+              when 'Schriftfarbe'
+                assign label = 'Schrift'
+              when 'Geschenkverpackung'
+                assign label = 'Geschenkschleife'
+              when 'Symbolposition'
+                assign label = 'Position'
+            endcase
+          -%}
+          , {{ label | escape }}{% if p.last != 'Ja' %}: {{ p.last | escape }}{% endif %}
+        {%- endfor -%}
+      {%- endcapture -%}
+      <li class="gw-teppich" data-gw-teppich data-key="{{ item.key | escape }}" data-ref="{{ ref | escape }}" data-name="{{ name | escape }}">
+        <a href="{{ item.url }}" class="gw-teppich__bild" tabindex="-1" aria-hidden="true">
+          {%- if item.image -%}
+            <img src="{{ item.image | image_url: width: 300 }}" alt="" width="150" height="{{ 150 | divided_by: item.image.aspect_ratio | round }}" loading="lazy">
+          {%- endif -%}
+        </a>
+        <div class="gw-teppich__info">
+          <div class="gw-teppich__kopf">
+            <a href="{{ item.url }}" class="gw-teppich__produkt">{{ item.product.title | escape }}</a>
+            <p class="gw-teppich__preis">
+              <span class="visually-hidden">Preis: </span><span>{% render 'gw-eur', cents: preis, voll: true %}</span>
+              {%- if alt > preis -%}<s><span class="visually-hidden">statt </span>{% render 'gw-eur', cents: alt, voll: true %}</s>{%- endif -%}
+            </p>
+          </div>
+          {%- if name != '' or menge > 1 -%}
+            <p class="gw-teppich__name" dir="auto">{{ name | default: 'Ohne Namen' | escape }}{% if menge > 1 %} <span class="gw-teppich__menge">× {{ menge }}</span>{% endif %}</p>
+          {%- endif -%}
+          <p class="gw-teppich__details">{{ details | strip_newlines | replace: ' ,', ',' | strip }}</p>
+          <div class="gw-teppich__links">
+            {%- if ref != '' and item.product_id == rug.id -%}
+              <a href="{{ rug.url }}?bearbeiten={{ ref | url_encode }}" class="gw-textlink gw-textlink--stark" data-gw-bearbeiten aria-label="Teppich{% if name != '' %} für {{ name | escape }}{% endif %} bearbeiten">Bearbeiten</a>
+            {%- endif -%}
+            <button type="button" class="gw-textlink" data-gw-entfernen aria-label="{% if name != '' %}Teppich für {{ name | escape }}{% else %}{{ item.product.title | escape }}{% endif %} entfernen">Entfernen</button>
+          </div>
+        </div>
+      </li>
+    {%- endfor -%}
+  </ul>
+
+{%- when 'angebote' -%}
+  <div class="gw-angebote">
+    {%- if anzahl > 0 and rug.available -%}
+      <div class="gw-angebot">
+        <div>
+          <p class="gw-angebot__titel">{% if anzahl >= 3 %}Noch ein Geschenk?{% else %}Fehlt noch jemand?{% endif %}</p>
+          <p class="gw-angebot__text">{{ naechste }}. Teppich für {% render 'gw-eur', cents: aufpreis, voll: true %}</p>
+        </div>
+        <a href="{{ rug.url }}?teppich=dazu" class="gw-angebot__knopf" aria-label="{{ naechste }}. Teppich dazu">Dazu</a>
+      </div>
+    {%- endif -%}
+    {% render 'gw-cart-upsell', context: kontext, aktion: gw_aktiv %}
+  </div>
+
+{%- when 'infos' -%}
+  {%- liquid
+    assign bewertung = rug.metafields.reviews.rating.value.rating | times: 1.0 | round: 1
+    assign bewertungen = rug.metafields.reviews.rating_count | times: 1
+  -%}
+  <ul class="gw-infos" role="list">
+    <li>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="4" width="14" height="12"/><polygon points="15 8 19.5 8 23 11.5 23 16 15 16 15 8"/><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="18" r="2.2"/></svg>
+      <p><strong>Lieferung <gw-lieferdatum data-express="{% if anzahl > 0 %}{{ alle_express }}{% else %}false{% endif %}" data-url="{{ rug.url }}"></gw-lieferdatum></strong>{{ settings.cart_delivery_note | escape }}</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polyline points="20 12 20 21 4 21 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="21" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+      <p><strong>Perfekt zum Verschenken</strong>Im Paket liegt keine Rechnung und kein Preis</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2.5 14.9 8.6 21.5 9.5 16.7 14.1 17.9 20.8 12 17.6 6.1 20.8 7.3 14.1 2.5 9.5 9.1 8.6 12 2.5"/></svg>
+      <p>{% if bewertungen > 0 %}<strong>{{ bewertung | replace: '.', ',' }} von 5 bei {{ bewertungen }} Bewertung{% if bewertungen != 1 %}en{% endif %}</strong>Fragen? Wir antworten innerhalb von 24 Stunden{% else %}<strong>Fragen?</strong>Wir antworten innerhalb von 24 Stunden{% endif %}</p>
+    </li>
+  </ul>
+
+{%- when 'summen' -%}
+  {%- liquid
+    assign namen = ''
+    for item in cart.items reversed
+      if item.properties['_TeppichVariant'] != blank
+        continue
+      endif
+      if item.properties['Name 1'] != blank
+        assign namen = namen | append: '§' | append: item.properties['Name 1']
+      endif
+      if item.properties['Name 2'] != blank
+        assign namen = namen | append: '§' | append: item.properties['Name 2']
+      endif
+    endfor
+    assign namen = namen | remove_first: '§' | split: '§'
+    assign gesamt = cart.total_price | plus: versand
+    assign anderer_rabatt = cart.total_discount | minus: aktionsrabatt | at_least: 0
+  -%}
+  <div class="gw-summen">
+    {%- if namen.size > 0 -%}
+      <p class="gw-namen-check">{% if namen.size == 1 %}Stimmt der Name?{% else %}Stimmen die Namen?{% endif %} Wir sticken genau so: <strong>{{ namen | join: ', ' | escape }}</strong></p>
+    {%- endif -%}
+    {%- if aktionsrabatt > 0 -%}
+      <p class="gw-summen__zeile is-rabatt"><span>Du sparst{% if prozent > 0 %} mit {{ prozent }} % Rabatt{% endif %}</span><span>{% render 'gw-eur', cents: aktionsrabatt, voll: true %}</span></p>
+    {%- endif -%}
+    {%- if anderer_rabatt > 0 -%}
+      <p class="gw-summen__zeile is-rabatt"><span>Rabatt{% for d in cart.cart_level_discount_applications %} {{ d.title | escape }}{% endfor %}</span><span>−{% render 'gw-eur', cents: anderer_rabatt, voll: true %}</span></p>
+    {%- endif -%}
+    <p class="gw-summen__zeile"><span>Versand</span><span>{% if versand > 0 %}{% render 'gw-eur', cents: versand, voll: true %}{% else %}<strong class="gw-summen__gratis">gratis</strong>{% endif %}</span></p>
+    <p class="gw-summen__zeile is-gesamt" role="status"><span>Gesamt <small>inkl. MwSt.</small></span><span class="gw-summen__betrag">{% render 'gw-eur', cents: gesamt, voll: true %}</span></p>
+  </div>
+
+{%- when 'korb' -%}
+  <script type="application/json" data-gw-korb>{"teppiche": {{ anzahl }}, "summe": {{ cart.original_total_price }}, "codeProzent": {{ code_prozent }}}</script>
+
+{%- endcase -%}

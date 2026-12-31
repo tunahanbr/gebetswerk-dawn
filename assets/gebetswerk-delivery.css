@@ -87,3 +87,7 @@
 
 .gw-delivery--compact .gw-delivery__date { font-size: 15px; }
 .gw-delivery--compact .gw-delivery__note { font-size: 12px; }
+
+/* Liefersatz zur Ramadan-Aktion */
+.gw-delivery .gw-delivery__liefersatz { margin: 4px 0 0; font-size: 12.5px; font-weight: 600; line-height: 1.5; color: #1F6B43; }
+.gw-delivery .gw-delivery__liefersatz[hidden] { display: none; }

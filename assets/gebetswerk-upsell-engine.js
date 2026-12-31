@@ -74,7 +74,23 @@
     candidates.sort((a, b) => (a.kind === 'set') - (b.kind === 'set') || a.cost - b.cost);
     return candidates[0] || null;
   }
-  const api = { recommend, discountRate, purchasable, matchingVariant, isAddon, getGroups };
+  /* Schlichte Zeile während der Ramadan-Aktion: nur bei genau 1 Teppich ohne Kette,
+     Farbe passend zum Teppich. `gratis` nur, wenn der Versand damit wirklich frei wird. */
+  function chainOffer(data) {
+    if (data.currency !== 'EUR') return null;
+    const parents = data.cart.items.filter(i => !isAddon(i) && i.product_id === data.rugProductId);
+    const groups = getGroups(data);
+    if (parents.length !== 1 || groups.length !== 1) return null;
+    const group = groups[0];
+    if (group.beads || group.parent.quantity !== 1) return null;
+    const bead = matchingVariant((data.beads || []).filter(v => purchasable(v, 1)), group.parent.variant_title);
+    if (!bead) return null;
+    const rate = discountRate(data);
+    const missing = data.threshold - data.cart.total_price;
+    const gratis = rate != null && missing > 0 && Math.floor(bead.price * (100 - rate) / 100) >= missing;
+    return { ...group, kind: 'beads', variants: [bead], cost: bead.price, rate: rate || 0, gratis };
+  }
+  const api = { recommend, chainOffer, discountRate, purchasable, matchingVariant, isAddon, getGroups };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GWCartUpsell = api;
 })(typeof window !== 'undefined' ? window : globalThis);

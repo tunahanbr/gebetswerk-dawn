@@ -87,6 +87,14 @@
   data-exp-ship-max="{{ s.delivery_exp_ship_max | default: 2 }}"
   aria-live="polite"
 >
+  {%- comment -%} Liefersatz zur Ramadan-Aktion mit eigenem Enddatum (Theme-Einstellungen → Ramadan-Aktion) {%- endcomment -%}
+  {%- capture gw_liefersatz -%}
+    {%- if settings.aktion_an and settings.aktion_liefersatz != blank -%}
+      {%- capture gw_satz_an -%}{% render 'gw-aktion-wert', wert: 'liefersatz' %}{%- endcapture -%}
+      {%- assign gw_satz_an = gw_satz_an | strip -%}
+      <p class="gw-delivery__liefersatz" data-gw-aktion="liefersatz"{% unless gw_satz_an == 'true' %} hidden{% endunless %}>{{ settings.aktion_liefersatz | escape }}</p>
+    {%- endif -%}
+  {%- endcapture -%}
   {%- comment -%} Standard {%- endcomment -%}
   <div class="gw-delivery__state" data-state="standard"{% if express %} hidden{% endif %}>
     <span class="gw-delivery__icon" aria-hidden="true">
@@ -96,6 +104,7 @@
       <p class="gw-delivery__label">{{ gw_label }}</p>
       <p class="gw-delivery__date gw-delivery__date--fallback" data-date>{{ gw_fallback }}</p>
       <p class="gw-delivery__note">{{ gw_std_note }}</p>
+      {{ gw_liefersatz }}
     </div>
   </div>
 
@@ -108,6 +117,7 @@
       <p class="gw-delivery__label">{{ gw_label }} <span class="gw-delivery__tag">Express</span></p>
       <p class="gw-delivery__date" data-date>…</p>
       <p class="gw-delivery__note">{{ gw_exp_note }}</p>
+      {{ gw_liefersatz }}
       {%- if gw_hint != blank -%}<p class="gw-delivery__hint">{{ gw_hint }}</p>{%- endif -%}
     </div>
   </div>

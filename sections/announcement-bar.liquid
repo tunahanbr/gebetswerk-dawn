@@ -25,6 +25,22 @@
     {%- if section.settings.show_social and social_icons -%}
       {%- render 'social-icons' -%}
     {%- endif -%}
+    {%- comment -%} Ramadan-Aktion: ersetzt die normale Leiste, solange die Aktion läuft.
+        Beide Fassungen stehen im HTML, damit der Wechsel auch bei zwischengespeicherten
+        Seiten pünktlich klappt (Umschalten: gebetswerk-cart-actions.js) {%- endcomment -%}
+    {%- capture gw_aktiv -%}{% render 'gw-aktion-wert', wert: 'aktiv' %}{%- endcapture -%}
+    {%- assign gw_aktiv = gw_aktiv | strip -%}
+    {%- if settings.aktion_an and settings.aktion_leiste != blank -%}
+      <div class="gw-aktion-switch" data-gw-aktion="an"{% unless gw_aktiv == 'true' %} hidden{% endunless %}>
+        <div class="announcement-bar announcement-bar--one-announcement gw-aktion-leiste" role="region" aria-label="{{ 'sections.header.announcement' | t }}">
+          <p class="announcement-bar__message h5">
+            <span class="gw-nur-desktop">{{ settings.aktion_leiste | escape }}</span>
+            <span class="gw-nur-handy">{{ settings.aktion_leiste_handy | default: settings.aktion_leiste | escape }}</span>
+          </p>
+        </div>
+      </div>
+      <div class="gw-aktion-switch" data-gw-aktion="aus"{% if gw_aktiv == 'true' %} hidden{% endif %}>
+    {%- endif -%}
     {%- if section.blocks.size == 1 -%}
       <div
         class="announcement-bar{% if section.settings.show_social %} announcement-bar--one-announcement{% endif %}"
@@ -135,6 +151,9 @@
           }
         </style>
       {%- endif -%}
+    {%- endif -%}
+    {%- if settings.aktion_an and settings.aktion_leiste != blank -%}
+      </div>
     {%- endif -%}
     <div class="localization-wrapper">
       {%- if section.settings.enable_country_selector and localization.available_countries.size > 1 -%}

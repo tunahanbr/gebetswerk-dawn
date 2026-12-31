@@ -21,9 +21,10 @@
       this.uid = 'gw-upsell-' + (++sequence);
       try {
         this.data = JSON.parse(this.querySelector('[data-upsell-data]').textContent);
-        this.plan = engine.recommend(this.data);
+        this.zeile = this.dataset.modus === 'zeile';
+        this.plan = this.zeile ? engine.chainOffer(this.data) : engine.recommend(this.data);
         this.money = new Intl.NumberFormat('de-DE', { style: 'currency', currency: this.data.currency });
-        if (this.plan) this.renderOffer();
+        if (this.plan) this.zeile ? this.renderZeile() : this.renderOffer();
         const message = sessionStorage.getItem('gw-upsell-message');
         if (message) { sessionStorage.removeItem('gw-upsell-message'); this.showError(message); }
       } catch (error) {
@@ -32,6 +33,16 @@
       }
     }
     format(cents) { return this.money.format(cents / 100); }
+    renderZeile() {
+      this.selected = this.plan.variants[0];
+      const host = this.querySelector('[data-upsell-offer]');
+      host.hidden = false;
+      host.innerHTML = `<div class="gw-angebot"><div>
+        <p class="gw-angebot__titel">Gebetskette für ${escape(this.format(this.plan.cost))}</p>
+        <p class="gw-angebot__text">${this.plan.gratis ? 'Damit ist der Versand gratis' : 'Passend in ' + escape(this.selected.title)}</p>
+      </div><button type="button" class="gw-angebot__knopf" data-upsell-add aria-label="Gebetskette in ${escape(this.selected.title)} dazu">Dazu</button></div>`;
+      host.querySelector('[data-upsell-add]').addEventListener('click', () => this.add());
+    }
     renderOffer() {
       const p = this.plan;
       const qty = p.parent.quantity;
@@ -65,6 +76,11 @@
       this.updateOffer();
     }
     updateOffer() {
+      if (this.zeile) {
+        const button = this.querySelector('[data-upsell-add]');
+        if (button) { button.disabled = false; button.textContent = 'Dazu'; }
+        return;
+      }
       const p = this.plan;
       const bead = this.selected;
       const variants = p.kind === 'gift' ? [this.data.gift] : [bead, ...(p.kind === 'set' ? [this.data.gift] : [])];
@@ -88,6 +104,11 @@
       error.textContent = message;
     }
     async refresh(message) {
+      if (window.GWCart) {
+        await window.GWCart.aktualisiere();
+        if (message) window.GWCart.meldung(message);
+        return;
+      }
       if (this.dataset.context === 'page' || document.querySelector('gw-cart-upsell[data-context="page"]')) {
         if (message) sessionStorage.setItem('gw-upsell-message', message);
         window.location.reload();
@@ -113,7 +134,7 @@
       this.busy = true;
       const button = this.querySelector('[data-upsell-add]');
       button.disabled = true;
-      button.textContent = 'Wird hinzugefügt …';
+      button.textContent = this.zeile ? '…' : 'Wird hinzugefügt …';
       this.setAttribute('aria-busy', 'true');
       let before;
       let beforeData;
@@ -125,7 +146,7 @@
         if (window.gwCartMutation) throw new Error('busy');
         window.gwCartMutation = true;
         ownsLock = true;
-        this.cartControls = [...document.querySelectorAll('cart-remove-button, .gw-cart-item__actions, .gw-discount-form, .gw-discount-remove, .cart__ctas, .gw-cart-checkout-btn')].map(element => [element, element.inert]);
+        this.cartControls = [...document.querySelectorAll('.gw-teppich__links, .gw-angebot__knopf, .gw-discount-form, .gw-discount-remove, .cart__ctas, .gw-cart-checkout-btn')].map(element => [element, element.inert]);
         this.cartControls.forEach(([element]) => { element.inert = true; });
         beforeData = await this.fetchData();
         before = beforeData.cart;

@@ -56,9 +56,13 @@
     {{ 'gebetswerk.css' | asset_url | stylesheet_tag }}
     {{ 'gebetswerk-cart.css' | asset_url | stylesheet_tag }}
     {{ 'gebetswerk-cart-upsell.css' | asset_url | stylesheet_tag }}
+    {% render 'gw-aktion-daten' %}
+    <script src="{{ 'gebetswerk-aktion.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'gebetswerk-cart-sync.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'gebetswerk-upsell-engine.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'gebetswerk-cart-upsell.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'gebetswerk-delivery.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'gebetswerk-cart-actions.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'gebetswerk-discount.js' | asset_url }}" defer="defer"></script>
 
     {%- liquid

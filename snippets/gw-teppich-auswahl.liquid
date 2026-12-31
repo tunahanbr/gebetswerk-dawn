@@ -1,0 +1,98 @@
+{%- comment -%}
+  Auswahlliste „Wie viele möchtest du?“ unter dem Preis, dazu die Kopfzeilen für
+  „Dein 2. Teppich“ (Warenkorb schon gefüllt) und „Du bearbeitest …“.
+  Die Startwerte kommen aus Liquid, danach hält gebetswerk-product.js sie aktuell.
+
+  basis: Preis für 1 Teppich mit 1 Namen in Cent
+{%- endcomment -%}
+{%- capture gw_aktiv -%}{% render 'gw-aktion-wert', wert: 'aktiv' %}{%- endcapture -%}
+{%- capture gw_ende_lang -%}{% render 'gw-aktion-wert', wert: 'ende_lang' %}{%- endcapture -%}
+{%- capture gw_ende_kurz -%}{% render 'gw-aktion-wert', wert: 'ende_kurz' %}{%- endcapture -%}
+{%- liquid
+  assign gw_aktiv = gw_aktiv | strip
+  assign menge_1 = settings.aktion_menge_1 | default: 2
+  assign menge_2 = settings.aktion_menge_2 | default: 3
+  assign versand_ab = settings.free_shipping_de_threshold_cents | default: 4000 | plus: 0
+  assign versand = settings.shipping_price_cents | default: 499 | plus: 0
+-%}
+<fieldset id="gw-auswahl" class="gw-auswahl">
+  <legend class="visually-hidden">Wie viele Teppiche möchtest du?</legend>
+  <div class="gw-auswahl__kopf" aria-hidden="true">
+    <span class="gw-auswahl__titel" data-auswahl-titel>{% if gw_aktiv == 'true' %}Ramadan-Aktion: {% endif %}Wie viele möchtest du?</span>
+    <span class="gw-auswahl__ende" data-auswahl-ende{% unless gw_aktiv == 'true' %} hidden{% endunless %}>
+      <span class="gw-nur-desktop">bis {{ gw_ende_lang | strip }}</span><span class="gw-nur-handy">bis {{ gw_ende_kurz | strip }}</span>
+    </span>
+  </div>
+  {%- for i in (0..2) -%}
+    {%- liquid
+      assign menge = 1
+      assign prozent = 0
+      assign cent = 0
+      if i == 1
+        assign menge = menge_1
+        assign prozent = settings.aktion_prozent_1 | default: 15
+        assign cent = settings.aktion_rabatt_1 | default: 539
+      elsif i == 2
+        assign menge = menge_2
+        assign prozent = settings.aktion_prozent_2 | default: 20
+        assign cent = settings.aktion_rabatt_2 | default: 718
+      endif
+      if gw_aktiv != 'true'
+        assign cent = 0
+      endif
+      assign pro_teppich = basis | minus: cent
+      assign preis = pro_teppich | times: menge
+      assign alt = basis | times: menge
+      assign empfohlen = false
+      if gw_aktiv == 'true' and settings.aktion_empfehlung == menge
+        assign empfohlen = true
+      endif
+    -%}
+    <label class="gw-auswahl__zeile{% if i == 0 %} is-active{% endif %}{% if empfohlen %} is-empfohlen{% endif %}" data-auswahl-zeile="{{ i }}">
+      <input type="radio" class="gw-auswahl__radio" name="gw-anzahl" value="{{ menge }}"{% if i == 0 %} checked{% endif %}>
+      <span class="gw-auswahl__punkt" aria-hidden="true"></span>
+      <span class="gw-auswahl__schild" data-zeile-schild{% unless empfohlen %} hidden{% endunless %}>Unsere Empfehlung</span>
+      <span class="gw-auswahl__text">
+        <span class="gw-auswahl__name"><span data-zeile-name>{{ menge }} Teppich{% if menge > 1 %}e{% endif %}</span>
+          {%- if i > 0 %} <span class="gw-auswahl__prozent" data-zeile-prozent{% unless gw_aktiv == 'true' %} hidden{% endunless %}>{% if i == 2 %}ab {{ menge }}: {% endif %}−{{ prozent }} %</span>{%- endif -%}
+        </span>
+        <span class="gw-auswahl__info" data-zeile-info>
+          {%- if i == 0 -%}
+            {%- if preis >= versand_ab -%}Versand gratis{%- else -%}+ {% render 'gw-eur', cents: versand, voll: true %} Versand{%- endif -%}
+          {%- else -%}
+            {% render 'gw-eur', cents: pro_teppich, voll: true %} pro Teppich, {% if preis >= versand_ab %}Versand gratis{% else %}+ {% render 'gw-eur', cents: versand, voll: true %} Versand{% endif %}
+          {%- endif -%}
+        </span>
+      </span>
+      <span class="gw-auswahl__preise">
+        <span class="gw-auswahl__preis" data-zeile-preis>{% render 'gw-eur', cents: preis, voll: true %}</span>
+        <span class="gw-auswahl__alt" data-zeile-alt{% unless alt > preis %} hidden{% endunless %}><span class="visually-hidden">statt </span><s>{% render 'gw-eur', cents: alt, voll: true %}</s></span>
+      </span>
+    </label>
+  {%- endfor -%}
+</fieldset>
+
+{%- comment -%} Statt der Liste, wenn schon Teppiche im Warenkorb liegen {%- endcomment -%}
+<div id="gw-weiterer" class="gw-weiterer" hidden>
+  <p class="gw-weiterer__titel" data-weiterer-titel></p>
+  <p class="gw-weiterer__preis"><strong data-weiterer-preis></strong> <s data-weiterer-alt hidden></s></p>
+</div>
+
+<p id="gw-auswahl-satz" class="gw-auswahl__satz" aria-live="polite"></p>
+
+{%- comment -%} Hinweis beim Bearbeiten eines Teppichs aus dem Warenkorb {%- endcomment -%}
+<div id="gw-bearbeiten-hinweis" class="gw-bearbeiten" role="status" hidden></div>
+
+{%- comment -%} Wechsel zwischen den Teppichen (ab 2) {%- endcomment -%}
+<div id="gw-teppich-nav" class="gw-teppich-nav" hidden>
+  <div class="gw-teppich-nav__kopf">
+    <h2 id="gw-teppich-nav-titel" class="gw-teppich-nav__titel" tabindex="-1"></h2>
+    <button type="button" id="gw-teppich-entfernen" class="gw-textlink"></button>
+  </div>
+  <div class="gw-teppich-nav__zeile">
+    <div id="gw-teppich-tabs" class="gw-teppich-nav__tabs" role="group" aria-label="Teppich auswählen"></div>
+    <button type="button" id="gw-teppich-plus" class="gw-teppich-nav__plus" aria-label="Weiteren Teppich hinzufügen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </div>
+</div>

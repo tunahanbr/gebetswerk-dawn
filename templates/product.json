@@ -77,22 +77,25 @@
         "badge-lock": {
           "type": "trust_badge",
           "settings": {
-            "icon": "lock",
-            "label": "Sichere Zahlung"
+            "icon": "gift",
+            "label": "Perfekt zum Verschenken",
+            "text": "Im Paket liegt keine Rechnung und kein Preis"
           }
         },
         "badge-heart": {
           "type": "trust_badge",
           "settings": {
-            "icon": "heart",
-            "label": "Mit Liebe gefertigt"
+            "icon": "card",
+            "label": "Bezahl, wie du willst",
+            "text": "PayPal, Klarna, Apple Pay, Visa, Mastercard, AMEX"
           }
         },
         "badge-clock": {
           "type": "trust_badge",
           "settings": {
-            "icon": "clock",
-            "label": "Schnelle Lieferung"
+            "icon": "chat",
+            "label": "Fragen? Schreib uns",
+            "text": "Wir antworten innerhalb von 24 Stunden"
           }
         },
         "sym-none": {

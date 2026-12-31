@@ -76,6 +76,9 @@
           </span>
         </button>
       </div>
+      {%- if cart != empty -%}
+      <div class="gw-drawer-leiste">{% render 'gw-cart-teile', teil: 'leiste', kontext: 'drawer' %}</div>
+      {%- endif -%}
       <div class="gw-drawer-scroll">
       <cart-drawer-items
         {% if cart == empty %}
@@ -90,233 +93,7 @@
         >
           <div id="CartDrawer-CartItems" class="drawer__contents js-contents">
             {%- if cart != empty -%}
-              <div class="drawer__cart-items-wrapper">
-                <table class="cart-items" role="table">
-                  <thead role="rowgroup">
-                    <tr role="row">
-                      <th id="CartDrawer-ColumnProductImage" role="columnheader">
-                        <span class="visually-hidden">{{ 'sections.cart.headings.image' | t }}</span>
-                      </th>
-                      <th
-                        id="CartDrawer-ColumnProduct"
-                        class="caption-with-letter-spacing"
-                        scope="col"
-                        role="columnheader"
-                      >
-                        {{ 'sections.cart.headings.product' | t }}
-                      </th>
-                      <th
-                        id="CartDrawer-ColumnTotal"
-                        class="right caption-with-letter-spacing"
-                        scope="col"
-                        role="columnheader"
-                      >
-                        {{ 'sections.cart.headings.total' | t }}
-                      </th>
-                      <th id="CartDrawer-ColumnQuantity" role="columnheader">
-                        <span class="visually-hidden">{{ 'sections.cart.headings.quantity' | t }}</span>
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody role="rowgroup">
-                    {%- assign last_rug_index = 0 -%}
-                    {%- for item in cart.items -%}
-                      {%- if item.properties['_TeppichVariant'] == blank -%}{%- assign last_rug_index = item.index -%}{%- endif -%}
-                    {%- endfor -%}
-
-                    {%- for item in cart.items -%}
-                      {%- if item.properties['_TeppichVariant'] != blank -%}{%- continue -%}{%- endif -%}
-                      <tr
-                        id="CartDrawer-Item-{{ item.index | plus: 1 }}"
-                        class="cart-item{% if item.parent_relationship.parent != null %} cart-item__nested-line{% endif %}"
-                        role="row"
-                        {% if item.parent_relationship.parent != null %}
-                          aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title | escape -}}"
-                        {% endif %}
-                      >
-                        <td
-                          class="cart-item__media"
-                          role="cell"
-                          headers="CartDrawer-ColumnProductImage"
-                        >
-                          {% if item.image %}
-                            {% comment %} Leave empty space due to a:empty CSS display: none rule {% endcomment %}
-                            <a href="{{ item.url }}" class="cart-item__link" tabindex="-1" aria-hidden="true"> </a>
-                            <img
-                              class="cart-item__image"
-                              src="{{ item.image | image_url: width: 300 }}"
-                              alt="{{ item.image.alt | escape }}"
-                              loading="lazy"
-                              width="150"
-                              height="{{ 150 | divided_by: item.image.aspect_ratio | ceil }}"
-                            >
-                          {% endif %}
-                        </td>
-
-                        <td class="cart-item__details" role="cell" headers="CartDrawer-ColumnProduct">
-                          {%- if settings.show_vendor -%}
-                            <p class="caption-with-letter-spacing light">{{ item.product.vendor | escape }}</p>
-                          {%- endif -%}
-
-                          <a href="{{ item.url }}" class="cart-item__name h4 break">
-                            {{- item.product.title | escape -}}
-                          </a>
-
-                          {%- comment -%} Einzelpreis unter dem Titel bewusst entfernt —
-                              schafft Platz für die Personalisierungs-Liste, der
-                              Gesamtpreis steht rechts in der Preisspalte {%- endcomment -%}
-                          {%- if item.original_price != item.final_price -%}
-                            <div class="cart-item__discounted-prices">
-                              <span class="visually-hidden">
-                                {{ 'products.product.price.regular_price' | t }}
-                              </span>
-                              <s class="cart-item__old-price product-option">
-                                {{- item.original_price | money -}}
-                              </s>
-                              <span class="visually-hidden">
-                                {{ 'products.product.price.sale_price' | t }}
-                              </span>
-                              <strong class="cart-item__final-price product-option">
-                                {{ item.final_price | money }}
-                              </strong>
-                            </div>
-                          {%- endif -%}
-
-                          {%- comment -%} Addon-Summe vorab berechnen (wird in Preisspalte genutzt) {%- endcomment -%}
-                          {%- assign item_vid = item.variant_id | append: '' -%}
-                          {%- assign item_ref = item.properties['_ref'] | default: '' -%}
-                          {%- assign gw_addon_total = 0 -%}
-                          {%- for addon in cart.items -%}
-                            {%- unless addon.properties['_TeppichVariant'] != blank -%}{%- continue -%}{%- endunless -%}
-                            {%- assign tv = addon.properties['_TeppichVariant'] | default: '' -%}
-                            {%- assign addon_ref = addon.properties['_ref'] | default: '' -%}
-                            {%- assign matches_current_item = false -%}
-                            {%- if item_ref != blank and addon_ref == item_ref -%}
-                              {%- assign matches_current_item = true -%}
-                            {%- elsif item_ref == blank -%}
-                              {%- if tv == item_vid -%}
-                                {%- assign matches_current_item = true -%}
-                              {%- elsif tv == '' and item.index == last_rug_index -%}
-                                {%- assign matches_current_item = true -%}
-                              {%- endif -%}
-                            {%- endif -%}
-                            {%- if matches_current_item -%}
-                              {%- assign gw_addon_total = gw_addon_total | plus: addon.final_line_price -%}
-                            {%- endif -%}
-                          {%- endfor -%}
-
-                          {%- comment -%} Reihenfolge: Farbe → Schriftfarbe → Personalisierung → 2. Name → Symbol → Symbolposition → Geschenkschleife {%- endcomment -%}
-
-                          {%- if item.product.has_only_default_variant == false -%}
-                            <dl>
-                              {%- for option in item.options_with_values -%}
-                                <div class="product-option"><dt>{{ option.name | escape }}:</dt><dd>{{ option.value | escape }}</dd></div>
-                              {%- endfor -%}
-                            </dl>
-                          {%- endif -%}
-
-                          {%- if item.selling_plan_allocation != null -%}
-                            <p class="product-option">{{ item.selling_plan_allocation.selling_plan.name | escape }}</p>
-                          {%- endif -%}
-
-                          {%- comment -%} Alle Personalisierungen generisch listen (ohne Preise) —
-                              gleiche Logik wie auf der Warenkorb-Seite: jede Property,
-                              die nicht mit „_“ beginnt (Name 1, Schriftfarbe, Symbol,
-                              Symbolposition, Expressanfertigung, Gebetskette, …) {%- endcomment -%}
-                          {%- for p in item.properties -%}
-                            {%- unless p.first == blank or p.first contains '_' or p.last == blank -%}
-                              <p class="product-option gw-drawer-prop">{{ p.first | escape }}: <strong>{{ p.last | escape }}</strong></p>
-                            {%- endunless -%}
-                          {%- endfor -%}
-
-                          <ul
-                            class="discounts list-unstyled"
-                            role="list"
-                            aria-label="{{ 'customer.order.discount' | t }}"
-                          >
-                            {%- for discount in item.line_level_discount_allocations -%}
-                              <li class="discounts__discount">
-                                {{- 'icon-discount.svg' | inline_asset_content -}}
-                                {{ discount.discount_application.title }}
-                              </li>
-                            {%- endfor -%}
-                          </ul>
-                        </td>
-
-                        {%- assign gw_combined_price = item.final_line_price | plus: gw_addon_total -%}
-                        <td class="cart-item__totals right" role="cell" headers="CartDrawer-ColumnTotal">
-                          {%- render 'loading-spinner' -%}
-                          <div class="cart-item__price-wrapper">
-                            {%- if item.original_line_price != item.final_line_price -%}
-                              <div class="cart-item__discounted-prices">
-                                <span class="visually-hidden">
-                                  {{ 'products.product.price.regular_price' | t }}
-                                </span>
-                                <s class="cart-item__old-price price price--end">
-                                  {{ item.original_line_price | plus: gw_addon_total | money }}
-                                </s>
-                                <span class="visually-hidden">
-                                  {{ 'products.product.price.sale_price' | t }}
-                                </span>
-                                <span class="price price--end">
-                                  {{ gw_combined_price | money }}
-                                </span>
-                              </div>
-                            {%- else -%}
-                              <span class="price price--end">
-                                {{ gw_combined_price | money }}
-                              </span>
-                            {%- endif -%}
-
-                            {%- if item.variant.available and item.unit_price_measurement -%}
-                              {% render 'unit-price', price: item.unit_price, measurement: item.unit_price_measurement %}
-                            {%- endif -%}
-                          </div>
-                        </td>
-                        <td
-                          class="cart-item__quantity"
-                          role="cell"
-                          headers="CartDrawer-ColumnQuantity"
-                        >
-                          <div class="cart-item__quantity-wrapper">
-                            <cart-remove-button
-                              id="CartDrawer-Remove-{{ item.index | plus: 1 }}"
-                              data-index="{{ item.index | plus: 1 }}"
-                            >
-                              <button
-                                type="button"
-                                class="button button--tertiary cart-remove-button"
-                                aria-label="{{ 'sections.cart.remove_title' | t: title: item.title | escape }}"
-                                data-variant-id="{{ item.variant.id }}"
-                                {% if item.instructions and item.instructions.can_remove == false %}
-                                  class="hidden"
-                                {% endif %}
-                              >
-                                <span class="svg-wrapper">
-                                  {{- 'icon-remove.svg' | inline_asset_content -}}
-                                </span>
-                              </button>
-                            </cart-remove-button>
-                          </div>
-                          <div
-                            id="CartDrawer-LineItemError-{{ item.index | plus: 1 }}"
-                            class="cart-item__error"
-                            role="alert"
-                          >
-                            <small class="cart-item__error-text"></small>
-                            <span class="svg-wrapper">
-                              {{- 'icon-error.svg' | inline_asset_content -}}
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
-
-
-                    {%- endfor -%}
-                  </tbody>
-                </table>
-              </div>
+              {% render 'gw-cart-teile', teil: 'teppiche', kontext: 'drawer' %}
             {%- endif -%}
             <p id="CartDrawer-LiveRegionText" class="visually-hidden" role="status"></p>
             <p id="CartDrawer-LineItemStatus" class="visually-hidden" aria-hidden="true" role="status">
@@ -326,6 +103,7 @@
           <div id="CartDrawer-CartErrors" role="alert"></div>
         </form>
       </cart-drawer-items>
+      {%- if cart != empty -%}
       <div class="drawer__footer">
         {%- if settings.show_cart_note -%}
           <details id="Details-CartDrawer">
@@ -347,11 +125,8 @@
           </details>
         {%- endif -%}
 
-        <!-- Start blocks -->
-        <!-- Subtotals -->
-
-        <div class="cart-drawer__footer" {{ block.shopify_attributes }}>
-          {% render 'gw-cart-upsell', context: 'drawer' %}
+        <div class="cart-drawer__footer">
+          {% render 'gw-cart-teile', teil: 'angebote', kontext: 'drawer' %}
           <details class="gw-drawer-discount">
             <summary class="gw-drawer-discount__label">Gutscheincode</summary>
             <div class="gw-drawer-discount__content">
@@ -363,89 +138,44 @@
               </form>
             </div>
           </details>
-          <div>
-            {%- if cart.cart_level_discount_applications.size > 0 -%}
-              <ul class="discounts list-unstyled" role="list" aria-label="{{ 'customer.order.discount' | t }}">
-                {%- for discount in cart.cart_level_discount_applications -%}
-                  <li class="discounts__discount discounts__discount--end gw-drawer-applied-discount">
-                    {{- 'icon-discount.svg' | inline_asset_content -}}
-                    <span>{{ discount.title | escape }} (-{{ discount.total_allocated_amount | money }})</span>
-                    <button type="button" class="gw-discount-remove" data-gw-remove-discount data-discount-update-url="{{ routes.cart_update_url }}.js">Entfernen</button>
-                  </li>
-                {%- endfor -%}
-              </ul>
-            {%- endif -%}
-          </div>
-
+          {%- if cart.cart_level_discount_applications.size > 0 -%}
+            <ul class="discounts list-unstyled" role="list" aria-label="{{ 'customer.order.discount' | t }}">
+              {%- for discount in cart.cart_level_discount_applications -%}
+                <li class="discounts__discount discounts__discount--end gw-drawer-applied-discount">
+                  {{- 'icon-discount.svg' | inline_asset_content -}}
+                  <span>{{ discount.title | escape }} (-{{ discount.total_allocated_amount | money }})</span>
+                  <button type="button" class="gw-discount-remove" data-gw-remove-discount data-discount-update-url="{{ routes.cart_update_url }}.js">Entfernen</button>
+                </li>
+              {%- endfor -%}
+            </ul>
+          {%- endif -%}
+          {% render 'gw-cart-teile', teil: 'infos', kontext: 'drawer' %}
         </div>
-      </div>
       </div>
 
       <div class="gw-drawer-checkout">
-          <div class="totals" role="status">
-            <h2 class="totals__total">{{ 'sections.cart.estimated_total' | t }}</h2>
-            <p class="totals__total-value">{{ cart.total_price | money_with_currency }}</p>
-          </div>
-
-          <small class="tax-note caption-large rte">
-            {%- if cart.duties_included and cart.taxes_included -%}
-              {%- if shop.shipping_policy.body == blank -%}
-                {{ 'sections.cart.duties_and_taxes_included_shipping_at_checkout_without_policy' | t }}
-              {%- else -%}
-                {{
-                  'sections.cart.duties_and_taxes_included_shipping_at_checkout_with_policy_html'
-                  | t: link: shop.shipping_policy.url
-                }}
-              {%- endif -%}
-            {%- elsif cart.duties_included == false and cart.taxes_included -%}
-              {%- if shop.shipping_policy.body == blank -%}
-                {{ 'sections.cart.taxes_included_shipping_at_checkout_without_policy' | t }}
-              {%- else -%}
-                {{
-                  'sections.cart.taxes_included_shipping_at_checkout_with_policy_html'
-                  | t: link: shop.shipping_policy.url
-                }}
-              {%- endif -%}
-            {%- elsif cart.duties_included and cart.taxes_included == false -%}
-              {%- if shop.shipping_policy.body == blank -%}
-                {{ 'sections.cart.duties_included_taxes_at_checkout_shipping_at_checkout_without_policy' | t }}
-              {%- else -%}
-                {{
-                  'sections.cart.duties_included_taxes_at_checkout_shipping_at_checkout_with_policy_html'
-                  | t: link: shop.shipping_policy.url
-                }}
-              {%- endif -%}
-            {%- elsif cart.duties_included == false and cart.taxes_included == false -%}
-              {%- if shop.shipping_policy.body == blank -%}
-                {{ 'sections.cart.taxes_at_checkout_shipping_at_checkout_without_policy' | t }}
-              {%- else -%}
-                {{
-                  'sections.cart.taxes_at_checkout_shipping_at_checkout_with_policy_html'
-                  | t: link: shop.shipping_policy.url
-                }}
-              {%- endif -%}
-            {%- endif -%}
-          </small>
-        <!-- CTAs -->
-
-        <div class="cart__ctas" {{ block.shopify_attributes }}>
+        {% render 'gw-cart-teile', teil: 'summen', kontext: 'drawer' %}
+        <div class="cart__ctas">
           <button
             type="submit"
             id="CartDrawer-Checkout"
             class="cart__checkout-button button"
             name="checkout"
             form="CartDrawer-Form"
-            {% if cart == empty %}
-              disabled
-            {% endif %}
           >
             {{ 'sections.cart.checkout' | t }}
           </button>
         </div>
+      </div>
+      <div class="gw-drawer-unten">
+        <p class="gw-zahlarten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{{ settings.cart_payment_note | escape }}</p>
         <p style="font-size:11px;color:#888;line-height:1.4;margin:8px 0 0;text-align:center;">
         Nach deinem Einkauf senden wir dir gelegentlich E-Mails zu ähnlichen Produkten von Gebetswerk. Du kannst jederzeit kostenlos widersprechen, per Link in jeder E-Mail oder an <a href="mailto:info@gebetswerk.com" style="color:#888;text-decoration:underline;">info@gebetswerk.com</a>. <a href="/policies/privacy-policy" style="color:#888;text-decoration:underline;">Datenschutz</a>
         </p>
       </div>
+      {%- endif -%}
+      </div>
+      {% render 'gw-cart-teile', teil: 'korb' %}
     </div>
   </div>
 </cart-drawer>

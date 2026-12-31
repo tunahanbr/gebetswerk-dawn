@@ -1,0 +1,13 @@
+{%- comment -%} Preis für 1 Teppich mit 1 Namen in Cent, aus den echten Shopify-Preisen. {%- endcomment -%}
+{%- liquid
+  assign gw_rug = settings.upsell_rug_product | default: all_products['gebetsteppich']
+  assign gw_extra = settings.upsell_surcharge_product | default: all_products['aufpreise']
+  assign gw_name_preis = 1000
+  for v in gw_extra.variants
+    if v.title == 'Name 1'
+      assign gw_name_preis = v.price
+      break
+    endif
+  endfor
+  echo gw_rug.price_min | plus: gw_name_preis
+-%}

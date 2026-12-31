@@ -1504,6 +1504,25 @@
         "info": "Betrag in Cent. Darunter 4,99 € Versand. Beispiel: 4000 = 40,00 €. Die tatsächlichen Versandtarife musst du zusätzlich im Shopify-Admin unter Versand einrichten."
       },
       {
+        "type": "number",
+        "id": "shipping_price_cents",
+        "label": "Versandkosten (Anzeige)",
+        "default": 499,
+        "info": "Betrag in Cent, 499 = 4,99 €. Wird im Warenkorb und auf der Produktseite angezeigt, wenn der Versand nicht kostenlos ist."
+      },
+      {
+        "type": "text",
+        "id": "cart_delivery_note",
+        "label": "Warenkorb: Zeile unter dem Lieferdatum",
+        "default": "In 1–3 Werktagen bestickt, dann verschickt"
+      },
+      {
+        "type": "text",
+        "id": "cart_payment_note",
+        "label": "Warenkorb: Zahlungsarten unter dem Kassen-Button",
+        "default": "PayPal, Klarna, Apple Pay, Visa, Mastercard, AMEX"
+      },
+      {
         "type": "product",
         "id": "upsell_rug_product",
         "label": "Upselling: Gebetsteppich",
@@ -1549,6 +1568,114 @@
         "id": "cart_color_scheme",
         "label": "t:sections.all.colors.label",
         "default": "scheme-1"
+      }
+    ]
+  },
+  {
+    "name": "🌙 Ramadan-Aktion",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Schaltet alle Aktions-Texte auf der Website. Den Preis an der Kasse senken die zwei Rabatte im Shopify-Admin unter „Rabatte“ – dort müssen Zeitraum und Beträge gleich sein."
+      },
+      {
+        "type": "checkbox",
+        "id": "aktion_an",
+        "label": "Aktion aktiv",
+        "default": false,
+        "info": "An = Kunden sehen die Aktion nur zwischen Start und Ende. Aus = sofort unsichtbar."
+      },
+      {
+        "type": "text",
+        "id": "aktion_start",
+        "label": "Start",
+        "default": "2027-01-15 00:00",
+        "info": "Format: Jahr-Monat-Tag Uhrzeit, z. B. 2027-01-15 00:00 (Uhrzeit Wien)"
+      },
+      {
+        "type": "text",
+        "id": "aktion_ende",
+        "label": "Ende",
+        "default": "2027-02-26 23:59",
+        "info": "Gleiches Format, z. B. 2027-02-26 23:59"
+      },
+      {
+        "type": "header",
+        "content": "Nur bei Bedarf ändern: Rabattstufen"
+      },
+      {
+        "type": "number",
+        "id": "aktion_menge_1",
+        "label": "Stufe 1: ab wie vielen Teppichen",
+        "default": 2
+      },
+      {
+        "type": "number",
+        "id": "aktion_prozent_1",
+        "label": "Stufe 1: Prozent (Anzeige)",
+        "default": 15
+      },
+      {
+        "type": "number",
+        "id": "aktion_rabatt_1",
+        "label": "Stufe 1: Rabatt je Teppich in Cent",
+        "default": 539,
+        "info": "539 = 5,39 €. Muss zum Rabatt im Shopify-Admin passen."
+      },
+      {
+        "type": "number",
+        "id": "aktion_menge_2",
+        "label": "Stufe 2: ab wie vielen Teppichen",
+        "default": 3
+      },
+      {
+        "type": "number",
+        "id": "aktion_prozent_2",
+        "label": "Stufe 2: Prozent (Anzeige)",
+        "default": 20
+      },
+      {
+        "type": "number",
+        "id": "aktion_rabatt_2",
+        "label": "Stufe 2: Rabatt je Teppich in Cent",
+        "default": 718,
+        "info": "718 = 7,18 €. Muss zum Rabatt im Shopify-Admin passen."
+      },
+      {
+        "type": "number",
+        "id": "aktion_empfehlung",
+        "label": "„Unsere Empfehlung“ bei wie vielen Teppichen",
+        "default": 2,
+        "info": "0 = kein Schild"
+      },
+      {
+        "type": "header",
+        "content": "Nur bei Bedarf ändern: Texte"
+      },
+      {
+        "type": "text",
+        "id": "aktion_leiste",
+        "label": "Leiste ganz oben (Desktop)",
+        "default": "RAMADAN: 2 TEPPICHE −15 % · AB 3 TEPPICHEN −20 %"
+      },
+      {
+        "type": "text",
+        "id": "aktion_leiste_handy",
+        "label": "Leiste ganz oben (Handy)",
+        "default": "RAMADAN: 2 TEPPICHE −15 % · AB 3 −20 %"
+      },
+      {
+        "type": "text",
+        "id": "aktion_liefersatz",
+        "label": "Satz beim Lieferdatum",
+        "default": "Bis 29. Januar bestellt, vor Ramadan da."
+      },
+      {
+        "type": "text",
+        "id": "aktion_liefersatz_ende",
+        "label": "Satz beim Lieferdatum anzeigen bis",
+        "default": "2027-01-29 23:59",
+        "info": "Gleiches Format wie oben. Danach verschwindet der Satz von selbst."
       }
     ]
   },

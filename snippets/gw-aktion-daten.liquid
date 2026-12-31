@@ -1,0 +1,25 @@
+{%- comment -%}
+  Aktions-, Preis- und Versanddaten für JavaScript (window.GW_AKTION).
+  Einzige Quelle: Theme-Einstellungen „Ramadan-Aktion“ und „Warenkorb“ sowie die echten Produktpreise.
+{%- endcomment -%}
+{%- capture gw_start -%}{% render 'gw-aktion-wert', wert: 'start' %}{%- endcapture -%}
+{%- capture gw_ende -%}{% render 'gw-aktion-wert', wert: 'ende' %}{%- endcapture -%}
+{%- capture gw_satz_ende -%}{% render 'gw-aktion-wert', wert: 'liefersatz_ende' %}{%- endcapture -%}
+{%- capture gw_basis -%}{% render 'gw-basispreis' %}{%- endcapture -%}
+{%- assign gw_rug = settings.upsell_rug_product | default: all_products['gebetsteppich'] -%}
+<script>
+  window.GW_AKTION = {
+    an: {{ settings.aktion_an | default: false | json }},
+    start: {{ gw_start | strip | plus: 0 }},
+    ende: {{ gw_ende | strip | plus: 0 }},
+    liefersatzEnde: {{ gw_satz_ende | strip | plus: 0 }},
+    stufen: [
+      { menge: {{ settings.aktion_menge_1 | default: 2 }}, prozent: {{ settings.aktion_prozent_1 | default: 15 }}, cent: {{ settings.aktion_rabatt_1 | default: 539 }} },
+      { menge: {{ settings.aktion_menge_2 | default: 3 }}, prozent: {{ settings.aktion_prozent_2 | default: 20 }}, cent: {{ settings.aktion_rabatt_2 | default: 718 }} }
+    ],
+    basis: {{ gw_basis | strip | plus: 0 }},
+    versand: {{ settings.shipping_price_cents | default: 499 }},
+    versandAb: {{ settings.free_shipping_de_threshold_cents | default: 4000 }},
+    teppichUrl: {{ gw_rug.url | default: '/products/gebetsteppich' | json }}
+  };
+</script>

@@ -30,8 +30,22 @@
     }).then(function (response) {
       if (!response.ok) throw new Error('Discount update failed');
       return response.json();
-    }).then(function () {
-      return refreshCartDrawer(wasOpen);
+    }).then(function (cart) {
+      /* Code gültig, aber nicht mit der laufenden Aktion kombinierbar */
+      var entry = (cart.discount_codes || []).find(function (d) {
+        return code && String(d.code).toLowerCase() === code.toLowerCase();
+      });
+      var rejected = code && entry && entry.applicable === false;
+      return Promise.resolve(refreshCartDrawer(wasOpen)).then(function () {
+        if (!rejected) return;
+        var details = document.querySelector('#gw-cart-root .gw-cart-discount') || document.querySelector('.gw-drawer-discount');
+        var form = details && details.querySelector('[data-gw-discount-form]');
+        if (!form) return;
+        details.open = true;
+        setStatus(form, cart.total_discount > 0
+          ? 'Der Code „' + code + '“ gilt nicht zusätzlich zum Rabatt, den du schon bekommst.'
+          : 'Der Code „' + code + '“ gilt für diesen Warenkorb nicht.', true);
+      });
     }).catch(function () {
       if (button) {
         button.disabled = false;
@@ -42,6 +56,13 @@
   }
 
   function refreshCartDrawer(wasOpen) {
+    if (window.GWCart) {
+      return window.GWCart.aktualisiere().then(function () {
+        if (!wasOpen) return;
+        var offen = document.querySelector('#gw-cart-root .gw-cart-discount') || document.querySelector('.gw-drawer-discount');
+        if (offen) offen.open = true;
+      });
+    }
     var drawer = document.querySelector('cart-drawer');
     if (document.getElementById('gw-cart-page') || !drawer || typeof drawer.renderContents !== 'function') {
       /* Auf der normalen Warenkorb-Seite bleibt der bestehende Seiten-Refresh

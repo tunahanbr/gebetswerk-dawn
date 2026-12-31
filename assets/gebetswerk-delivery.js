@@ -87,9 +87,7 @@
     return addDays(handoff, transitDays, transit);
   }
 
-  function render(el) {
-    var express = el.dataset.express === 'true';
-
+  function dateText(el, express) {
     var prodMin, prodMax, shipMin, shipMax;
     if (express) {
       prodMin = num(el.dataset.expProdMin, 1);
@@ -105,9 +103,14 @@
 
     var earliest = computeDate(el, prodMin, shipMin);
     var latest = computeDate(el, prodMax, shipMax);
-    var text = earliest.getTime() === latest.getTime()
+    return earliest.getTime() === latest.getTime()
       ? fmtDate(earliest)
       : fmtDate(earliest) + ' – ' + fmtDate(latest);
+  }
+
+  function render(el) {
+    var express = el.dataset.express === 'true';
+    var text = dateText(el, express);
 
     el.querySelectorAll('[data-date]').forEach(function (span) {
       span.textContent = text;
@@ -152,6 +155,8 @@
   }
   window.GW_DELIVERY_INIT = true;
   window.GW_DELIVERY_BOOT = boot;
+  /* Für den Warenkorb: Datumstext aus den Einstellungen einer .gw-delivery-Box */
+  window.GW_DELIVERY_TEXT = dateText;
 
   if (document.readyState !== 'loading') boot();
   else document.addEventListener('DOMContentLoaded', boot);
