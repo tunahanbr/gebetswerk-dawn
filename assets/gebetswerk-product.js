@@ -74,7 +74,10 @@
   let korb      = { teppiche: 0, summe: 0, codeProzent: 0 };
 
   const kopie = o => JSON.parse(JSON.stringify(o));
-  const aktionAktiv = () => !!A && A.istAktiv(AKTION);
+  /* Ohne laufende Aktion zeigt die Seite die normale Produktseite: ein Teppich mit
+     Menge − 1 +, ohne Auswahlliste. Steht beim Laden fest, damit nichts mittendrin umspringt. */
+  const NORMAL = !(A && A.istAktiv(AKTION));
+  const aktionAktiv = () => !NORMAL && A.istAktiv(AKTION);
   const teppichWort = n => n + (n === 1 ? ' Teppich' : ' Teppiche');
 
   /* ── Helpers ──────────────────────────────────────────────── */
@@ -154,11 +157,12 @@
   function rechne() {
     const an = aktionAktiv();
     const liste = sichtbare();
-    const summe = liste.reduce((s, t) => s + teppichCents(t), 0);
+    const summe = liste.reduce((s, t) => s + teppichCents(t) * (t.menge || 1), 0);
     const n0 = korb.teppiche;
+    if (NORMAL) return { an: false, liste, summe, n0, preis: summe, stufe: null };
     if (bearbeite) {
       const st = A.stufe(AKTION, n0, an);
-      return { an, liste, summe, n0, preis: summe - (st ? st.cent : 0), stufe: st };
+      return { an, liste, summe, n0, preis: summe - (st ? st.cent * (liste[0].menge || 1) : 0), stufe: st };
     }
     return {
       an, liste, summe, n0,
@@ -175,6 +179,10 @@
 
   /* ── Validation ───────────────────────────────────────────── */
   const TEXT_NAME_FEHLT = 'Bitte trag hier den Namen ein.';
+  const TEXT_NAME_NORMAL = {
+    'gw-name1-input': 'Bitte gib einen Namen ein — oder deaktiviere die Personalisierung.',
+    'gw-name2-input': 'Bitte gib den zweiten Namen ein — oder deaktiviere die Option.',
+  };
   const TEXT_BUCHSTABEN = 'Möglich sind nur lateinische und arabische Buchstaben.';
 
   function entferneFeldFehler(input) {
@@ -207,8 +215,8 @@
     if (t.personalize) {
       const namen = [['gw-name1-input', t.name1]].concat(t.twoNames ? [['gw-name2-input', t.name2]] : []);
       for (const [feld, wert] of namen) {
-        if (!wert.trim()) return { feld, text: TEXT_NAME_FEHLT };
-        if (!A.nameErlaubt(wert.trim())) return { feld, text: TEXT_BUCHSTABEN };
+        if (!wert.trim()) return { feld, text: NORMAL ? TEXT_NAME_NORMAL[feld] : TEXT_NAME_FEHLT };
+        if (!NORMAL && !A.nameErlaubt(wert.trim())) return { feld, text: TEXT_BUCHSTABEN };
       }
     }
     for (const input of alle('[data-addon="text"][data-required="true"]')) {
@@ -315,7 +323,7 @@
   }
 
   /* Legt alle Teppiche gemeinsam in den Warenkorb, jeden mit eigener _ref */
-  async function addToCart() {
+  async function addToCart(openDrawer) {
     if (state.loading || !state.variantId) return false;
     if (!pruefe(teppiche.slice(0, anzahl).map((_, i) => i))) return false;
     state.loading = true;
@@ -326,7 +334,7 @@
        Vorher wurde nur cart-drawer gesucht — im Notification-Modus (Standard
        dieses Themes) gab es deshalb auf Mobil keine Rückmeldung. */
     const cartUI = document.querySelector('cart-drawer') || document.querySelector('cart-notification');
-    const wantRender = cartUI && typeof cartUI.getSectionsToRender === 'function';
+    const wantRender = openDrawer !== false && cartUI && typeof cartUI.getSectionsToRender === 'function';
     const addPayload = { items };
     if (wantRender) {
       addPayload.sections = cartUI.getSectionsToRender().map(section => section.id);
@@ -369,6 +377,7 @@
         }
       }
 
+      if (!wantRender && window.GWCart) await window.GWCart.aktualisiere().catch(() => {});
       const cartRes = await fetch(CART_JS_URL).then(r => r.json());
 
       /* Update cart bubble — inject element if cart was empty before */
@@ -578,7 +587,7 @@
   const urlVariante = () => new URLSearchParams(window.location.search).get('variant') || '';
 
   function merkeEntwurf() {
-    if (bearbeite) return;
+    if (bearbeite || NORMAL) return;
     try {
       sessionStorage.setItem(ENTWURF_KEY, JSON.stringify({ teppiche, anzahl, aktiv, variante: urlVariante() }));
     } catch (e) { /* privater Modus: dann ohne Merken */ }
@@ -589,6 +598,7 @@
   function ladeEntwurf() {
     teppiche = [momentaufnahme()];
     anzahl = 1; aktiv = 0; offen = 0;
+    if (NORMAL) return;
     let e = null;
     try { e = JSON.parse(sessionStorage.getItem(ENTWURF_KEY)); } catch (err) { /* egal */ }
     if (!e || !Array.isArray(e.teppiche) || !e.teppiche.length) return;
@@ -625,7 +635,7 @@
   }
 
   function renderPreis(z) {
-    const weiterer = !bearbeite && z.n0 > 0;
+    const weiterer = !NORMAL && !bearbeite && z.n0 > 0;
     setze($('gw-price'), fmt(z.preis));
     const alt = $('gw-price-original');
     if (alt) {
@@ -642,6 +652,7 @@
     const titel = $('gw-sticky-title');
     if (titel) {
       titel.textContent = bearbeite ? 'Teppich bearbeiten'
+        : NORMAL ? titel.dataset.produkt
         : weiterer && z.liste.length === 1 ? 'Dein ' + (z.n0 + 1) + '. Teppich'
         : teppichWort(z.liste.length) + (z.stufe ? ', −' + z.stufe.prozent + ' %' : '');
     }
@@ -652,6 +663,7 @@
     const box = $('gw-auswahl');
     const satz = $('gw-auswahl-satz');
     if (!box) return;
+    if (NORMAL) { [box, satz, $('gw-weiterer')].forEach(el => zeige(el, false)); return; }
     const weiterer = !bearbeite && z.n0 > 0;
     const n = z.liste.length;
     zeige(box, !bearbeite && !weiterer);
@@ -713,6 +725,7 @@
   function renderNavigation(z) {
     const nav = $('gw-teppich-nav');
     if (!nav) return;
+    setze($('gw-qty-val'), String(z.liste[0].menge || 1));
     const n = z.liste.length;
     zeige(nav, !bearbeite && n > 1);
     if (nav.hidden) return;
@@ -751,8 +764,8 @@
     if (!el) return;
     const namen = z.liste.flatMap(namenVon);
     const fertig = namen.length > 0 && aktiv === anzahl - 1 && z.liste.every(t => !nameFehlt(t) && namenVon(t).every(A.nameErlaubt));
-    zeige(el, fertig);
-    if (!fertig) return;
+    zeige(el, fertig && !NORMAL);
+    if (!fertig || NORMAL) return;
     const stark = document.createElement('strong');
     stark.textContent = namen.join(', ');
     el.replaceChildren((namen.length === 1 ? 'Stimmt der Name?' : 'Stimmen die Namen?') + ' Wir sticken genau so: ', stark);
@@ -762,7 +775,8 @@
     const letzter = aktiv >= anzahl - 1;
     const weiterer = !bearbeite && z.n0 > 0;
     const dazu = $('gw-reset-btn');
-    if (dazu) {
+    if (dazu && NORMAL) dazu.hidden = !!bearbeite;
+    else if (dazu) {
       dazu.hidden = !!bearbeite || weiterer || !letzter || anzahl >= A.MAX_TEPPICHE;
       setze($('gw-reset-text'), (z.liste.length + 1) + '. Teppich für ' + fmt(naechsterPreis(z)) + ' dazu');
     }
@@ -771,7 +785,7 @@
     const note = $('gw-atc-note');
     if (note) {
       const korbPreis = korb.summe - A.gesamtRabatt(AKTION, korb.teppiche, korb.summe, z.an, korb.codeProzent);
-      setze(note, !A.versand(AKTION, korbPreis + z.preis) ? 'Gratis Versand' : note.dataset.standard);
+      setze(note, !NORMAL && !A.versand(AKTION, korbPreis + z.preis) ? 'Gratis Versand' : note.dataset.standard);
       note.hidden = !!bearbeite;
     }
   }
@@ -1282,7 +1296,18 @@
       if (e.target.name === 'gw-anzahl') setzeAnzahl(parseInt(e.target.value) || 1);
     });
     $('gw-teppich-plus')?.addEventListener('click', nochEinTeppich);
-    $('gw-reset-btn')?.addEventListener('click', () => { if (!state.loading && pruefe([aktiv])) nochEinTeppich(); });
+    $('gw-reset-btn')?.addEventListener('click', async () => {
+      if (!NORMAL) { if (!state.loading && pruefe([aktiv])) nochEinTeppich(); return; }
+      /* Normale Seite: Teppich in den Warenkorb, Formular leeren, zurück zum Namensfeld */
+      if (!await addToCart(false)) return;
+      const feld = $('gw-name1-input');
+      feld?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      feld?.focus({ preventScroll: true });
+    });
+    /* Menge (nur auf der normalen Seite sichtbar) */
+    const aendereMenge = d => { if (state.loading) return; teppiche[aktiv].menge = Math.max(1, (teppiche[aktiv].menge || 1) + d); render(); };
+    $('gw-qty-minus')?.addEventListener('click', () => aendereMenge(-1));
+    $('gw-qty-plus')?.addEventListener('click', () => aendereMenge(1));
     $('gw-teppich-entfernen')?.addEventListener('click', () => entferneTeppich(aktiv));
     $('gw-teppich-tabs')?.addEventListener('click', e => {
       const i = Array.from(e.currentTarget.children).indexOf(e.target.closest('.gw-teppich-nav__tab'));
@@ -1308,7 +1333,7 @@
       const max = nameMax(e.target);
       state.name1 = e.target.value = e.target.value.slice(0, max);
       const c = $('gw-name1-count'); if (c) c.textContent = state.name1.length + '/' + max;
-      if (state.name1.trim() && !A.nameErlaubt(state.name1.trim())) zeigeFeldFehler(e.target.id, TEXT_BUCHSTABEN);
+      if (!NORMAL && state.name1.trim() && !A.nameErlaubt(state.name1.trim())) zeigeFeldFehler(e.target.id, TEXT_BUCHSTABEN);
       else entferneFeldFehler(e.target);
       updatePrice();
     });
@@ -1336,7 +1361,7 @@
       const max = nameMax(e.target);
       state.name2 = e.target.value = e.target.value.slice(0, max);
       const c = $('gw-name2-count'); if (c) c.textContent = state.name2.length + '/' + max;
-      if (state.name2.trim() && !A.nameErlaubt(state.name2.trim())) zeigeFeldFehler(e.target.id, TEXT_BUCHSTABEN);
+      if (!NORMAL && state.name2.trim() && !A.nameErlaubt(state.name2.trim())) zeigeFeldFehler(e.target.id, TEXT_BUCHSTABEN);
       else entferneFeldFehler(e.target);
       updatePrice();
     });

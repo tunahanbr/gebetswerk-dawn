@@ -254,6 +254,8 @@
 
         {%- comment -%} ─ Auswahl: wie viele Teppiche (ersetzt die Mengenauswahl − 1 +) ─ {%- endcomment -%}
         {%- assign gw_basis = current_variant.price | plus: price_name1 -%}
+        {%- capture gw_aktiv -%}{% render 'gw-aktion-wert', wert: 'aktiv' %}{%- endcapture -%}
+        {%- assign gw_aktiv = gw_aktiv | strip -%}
         {% render 'gw-teppich-auswahl', basis: gw_basis %}
 
         {%- comment -%} Real inventory from Shopify — immer gerendert, JS blendet je Variante ein/aus {%- endcomment -%}
@@ -323,7 +325,7 @@
                   <input type="text" id="gw-name1-input" class="gw-form-input" aria-describedby="gw-name-hinweis" placeholder="{{ section.settings.placeholder_name1 | default: 'z. B. Amina' | escape }}" maxlength="{{ name_max }}" autocomplete="off">
                   <span id="gw-name1-count" class="gw-char-count">0/{{ name_max }}</span>
                 </div>
-                <p id="gw-name-hinweis" class="gw-form-hinweis">Lateinisch oder arabisch. Wir sticken ihn genau so, wie du ihn schreibst.</p>
+                <p id="gw-name-hinweis" class="gw-form-hinweis" data-gw-aktion="an"{% unless gw_aktiv == 'true' %} hidden{% endunless %}>Lateinisch oder arabisch. Wir sticken ihn genau so, wie du ihn schreibst.</p>
               </div>
 
               <div class="gw-option-toggle">
@@ -463,6 +465,11 @@
           {%- comment -%} ─ Namen prüfen + Warenkorb-Button ─ {%- endcomment -%}
           <p id="gw-namen-check" class="gw-namen-check" hidden></p>
           <div class="gw-product__actions">
+            <div class="gw-qty" data-gw-aktion="aus"{% if gw_aktiv == 'true' %} hidden{% endif %}>
+              <button type="button" id="gw-qty-minus" class="gw-qty__btn" aria-label="Weniger">−</button>
+              <span id="gw-qty-val" class="gw-qty__val" role="status" aria-live="polite" aria-label="Menge">1</span>
+              <button type="button" id="gw-qty-plus" class="gw-qty__btn" aria-label="Mehr">+</button>
+            </div>
             <button type="button" id="gw-atc-btn" class="gw-add-to-cart"{% unless current_variant.available %} disabled{% endunless %}>
               {% if current_variant.available %}{{ atc_label }} · {{ current_variant.price | money }}{% else %}{{ soldout_label }}{% endif %}
             </button>
@@ -503,13 +510,37 @@
             </button>
           {%- endif -%}
 
-          {%- comment -%} Trust badges — from blocks {%- endcomment -%}
+          {%- comment -%} Trust badges — aus Blöcken, je nach Einstellung mit oder ohne Aktion {%- endcomment -%}
           {%- assign trust_blocks = section.blocks | where: 'type', 'trust_badge' -%}
-          {%- if trust_blocks.size > 0 -%}
-            {%- assign gw_trust_zeilen = false -%}
-            {%- for block in trust_blocks -%}{%- if block.settings.text != blank -%}{%- assign gw_trust_zeilen = true -%}{%- endif -%}{%- endfor -%}
-            <div class="gw-trust-badges{% if gw_trust_zeilen %} gw-trust-badges--zeilen{% endif %}">
+          {%- for gw_satz in (1..2) -%}
+            {%- liquid
+              assign gw_mit = 'aus'
+              assign gw_versteckt = 'mit'
+              if gw_satz == 2
+                assign gw_mit = 'an'
+                assign gw_versteckt = 'ohne'
+              endif
+              assign gw_trust_anzahl = 0
+              assign gw_trust_zeilen = false
+              for block in trust_blocks
+                if block.settings.zeigen != gw_versteckt
+                  assign gw_trust_anzahl = gw_trust_anzahl | plus: 1
+                  if block.settings.text != blank
+                    assign gw_trust_zeilen = true
+                  endif
+                endif
+              endfor
+              assign gw_trust_hidden = false
+              if gw_mit == 'an' and gw_aktiv != 'true'
+                assign gw_trust_hidden = true
+              elsif gw_mit == 'aus' and gw_aktiv == 'true'
+                assign gw_trust_hidden = true
+              endif
+            -%}
+            {%- if gw_trust_anzahl > 0 -%}
+            <div class="gw-trust-badges{% if gw_trust_zeilen %} gw-trust-badges--zeilen{% endif %}" data-gw-aktion="{{ gw_mit }}"{% if gw_trust_hidden %} hidden{% endif %}>
               {%- for block in trust_blocks -%}
+                {%- if block.settings.zeigen == gw_versteckt -%}{%- continue -%}{%- endif -%}
                 <div class="gw-trust-badge" {{ block.shopify_attributes }}>
                   {%- case block.settings.icon -%}
                     {%- when 'lock' -%}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -531,7 +562,8 @@
                 </div>
               {%- endfor -%}
             </div>
-          {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
 
         {%- endform -%}
 
@@ -587,7 +619,7 @@
 <div id="gw-sticky-atc" class="gw-sticky-atc" hidden>
   <div class="gw-sticky-atc__inner">
     <div>
-      <p id="gw-sticky-title" class="gw-sticky-atc__title">1 Teppich</p>
+      <p id="gw-sticky-title" class="gw-sticky-atc__title" data-produkt="{{ product.title | truncate: 30 | escape }}">{{ product.title | truncate: 30 }}</p>
       <p id="gw-sticky-price" class="gw-sticky-atc__price">{{ current_variant.price | money }}</p>
     </div>
     <button type="button" id="gw-sticky-atc-btn" class="gw-add-to-cart gw-sticky-atc__button">
@@ -907,6 +939,17 @@
           "id": "text",
           "label": "Zweite Zeile",
           "info": "Ist sie ausgefüllt, stehen die Badges als Zeilen untereinander statt als Kästchen."
+        },
+        {
+          "type": "select",
+          "id": "zeigen",
+          "label": "Wann zeigen?",
+          "options": [
+            { "value": "immer", "label": "Immer" },
+            { "value": "ohne", "label": "Nur ohne Ramadan-Aktion" },
+            { "value": "mit", "label": "Nur während der Ramadan-Aktion" }
+          ],
+          "default": "immer"
         }
       ]
     },
@@ -1051,9 +1094,12 @@
       { "type": "thread_color", "settings": { "id": "white",  "name": "Weiß",    "hex": "#ffffff" } },
       { "type": "thread_color", "settings": { "id": "black",  "name": "Schwarz", "hex": "#1a1a1a" } },
       { "type": "thread_color", "settings": { "id": "brown",  "name": "Braun",   "hex": "#7a5230" } },
-      { "type": "trust_badge", "settings": { "icon": "gift", "label": "Perfekt zum Verschenken", "text": "Im Paket liegt keine Rechnung und kein Preis" } },
-      { "type": "trust_badge", "settings": { "icon": "card", "label": "Bezahl, wie du willst", "text": "PayPal, Klarna, Apple Pay, Visa, Mastercard, AMEX" } },
-      { "type": "trust_badge", "settings": { "icon": "chat", "label": "Fragen? Schreib uns", "text": "Wir antworten innerhalb von 24 Stunden" } },
+      { "type": "trust_badge", "settings": { "zeigen": "ohne", "icon": "lock", "label": "Sichere Zahlung" } },
+      { "type": "trust_badge", "settings": { "zeigen": "ohne", "icon": "heart", "label": "Mit Liebe gefertigt" } },
+      { "type": "trust_badge", "settings": { "zeigen": "ohne", "icon": "clock", "label": "Schnelle Lieferung" } },
+      { "type": "trust_badge", "settings": { "zeigen": "mit", "icon": "gift", "label": "Perfekt zum Verschenken", "text": "Im Paket liegt keine Rechnung und kein Preis" } },
+      { "type": "trust_badge", "settings": { "zeigen": "mit", "icon": "card", "label": "Bezahl, wie du willst", "text": "PayPal, Klarna, Apple Pay, Visa, Mastercard, AMEX" } },
+      { "type": "trust_badge", "settings": { "zeigen": "mit", "icon": "chat", "label": "Fragen? Schreib uns", "text": "Wir antworten innerhalb von 24 Stunden" } },
       { "type": "accordion", "settings": { "title": "Lieferung & Rücktritt", "content": "<p>Versand nach Österreich und Deutschland: 4,99 €. Kostenlos ab 40 € Warenwert. Nicht personalisierte Artikel kannst du innerhalb von 14 Tagen widerrufen – personalisierte Artikel sind vom gesetzlichen Rücktrittsrecht ausgeschlossen. Gesetzliche Gewährleistungsrechte bleiben unberührt.</p>" } },
       { "type": "accordion", "settings": { "title": "Maße, Material & Pflege", "content": "<p>ca. 70 × 110 cm, 100 % Polyester. Schonende Handwäsche, nicht direkt auf der Stickerei bügeln.</p>" } }
     ]

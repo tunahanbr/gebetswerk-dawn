@@ -668,6 +668,13 @@
   .gw-sticky-atc__inner { gap: 12px; }
 }
 
+/* Menge − 1 + (normale Seite ohne Aktion) */
+.gw-qty { display: flex; align-items: center; flex-shrink: 0; border: 1px solid var(--gw-border); border-radius: 100px; overflow: hidden; }
+.gw-qty[hidden], .gw-trust-badges[hidden], .gw-form-hinweis[hidden] { display: none; }
+.gw-qty__btn { display: grid; place-items: center; width: 44px; height: 52px; border: none; background: none; cursor: pointer; font-family: inherit; font-size: 18px; color: var(--gw-ink); transition: background 0.15s; }
+.gw-qty__btn:hover { background: var(--gw-sand-light); }
+.gw-qty__val { width: 36px; text-align: center; font-size: 14px; font-weight: 500; }
+
 /* ══ Mehrere Teppiche + Ramadan-Aktion ══════════════════════════ */
 .gw-product__price-fuer { font-size: 13px; color: var(--gw-muted); }
 .gw-product__price-row { flex-wrap: wrap; row-gap: 0; }

@@ -1,6 +1,7 @@
 {%- comment -%}
   Auswahlliste „Wie viele möchtest du?“ unter dem Preis, dazu die Kopfzeilen für
   „Dein 2. Teppich“ (Warenkorb schon gefüllt) und „Du bearbeitest …“.
+  Nur während der Aktion sichtbar, sonst zeigt die Seite die normale Mengenauswahl.
   Die Startwerte kommen aus Liquid, danach hält gebetswerk-product.js sie aktuell.
 
   basis: Preis für 1 Teppich mit 1 Namen in Cent
@@ -15,7 +16,7 @@
   assign versand_ab = settings.free_shipping_de_threshold_cents | default: 4000 | plus: 0
   assign versand = settings.shipping_price_cents | default: 499 | plus: 0
 -%}
-<fieldset id="gw-auswahl" class="gw-auswahl">
+<fieldset id="gw-auswahl" class="gw-auswahl"{% unless gw_aktiv == 'true' %} hidden{% endunless %}>
   <legend class="visually-hidden">Wie viele Teppiche möchtest du?</legend>
   <div class="gw-auswahl__kopf" aria-hidden="true">
     <span class="gw-auswahl__titel" data-auswahl-titel>{% if gw_aktiv == 'true' %}Ramadan-Aktion: {% endif %}Wie viele möchtest du?</span>
@@ -78,7 +79,7 @@
   <p class="gw-weiterer__preis"><strong data-weiterer-preis></strong> <s data-weiterer-alt hidden></s></p>
 </div>
 
-<p id="gw-auswahl-satz" class="gw-auswahl__satz" aria-live="polite"></p>
+<p id="gw-auswahl-satz" class="gw-auswahl__satz" aria-live="polite"{% unless gw_aktiv == 'true' %} hidden{% endunless %}></p>
 
 {%- comment -%} Hinweis beim Bearbeiten eines Teppichs aus dem Warenkorb {%- endcomment -%}
 <div id="gw-bearbeiten-hinweis" class="gw-bearbeiten" role="status" hidden></div>

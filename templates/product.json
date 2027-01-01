@@ -77,25 +77,52 @@
         "badge-lock": {
           "type": "trust_badge",
           "settings": {
-            "icon": "gift",
-            "label": "Perfekt zum Verschenken",
-            "text": "Im Paket liegt keine Rechnung und kein Preis"
+            "icon": "lock",
+            "label": "Sichere Zahlung",
+            "zeigen": "ohne"
           }
         },
         "badge-heart": {
           "type": "trust_badge",
           "settings": {
-            "icon": "card",
-            "label": "Bezahl, wie du willst",
-            "text": "PayPal, Klarna, Apple Pay, Visa, Mastercard, AMEX"
+            "icon": "heart",
+            "label": "Mit Liebe gefertigt",
+            "zeigen": "ohne"
           }
         },
         "badge-clock": {
           "type": "trust_badge",
           "settings": {
+            "icon": "clock",
+            "label": "Schnelle Lieferung",
+            "zeigen": "ohne"
+          }
+        },
+        "badge-geschenk": {
+          "type": "trust_badge",
+          "settings": {
+            "icon": "gift",
+            "label": "Perfekt zum Verschenken",
+            "text": "Im Paket liegt keine Rechnung und kein Preis",
+            "zeigen": "mit"
+          }
+        },
+        "badge-zahlung": {
+          "type": "trust_badge",
+          "settings": {
+            "icon": "card",
+            "label": "Bezahl, wie du willst",
+            "text": "PayPal, Klarna, Apple Pay, Visa, Mastercard, AMEX",
+            "zeigen": "mit"
+          }
+        },
+        "badge-fragen": {
+          "type": "trust_badge",
+          "settings": {
             "icon": "chat",
             "label": "Fragen? Schreib uns",
-            "text": "Wir antworten innerhalb von 24 Stunden"
+            "text": "Wir antworten innerhalb von 24 Stunden",
+            "zeigen": "mit"
           }
         },
         "sym-none": {
@@ -210,6 +237,9 @@
         "badge-lock",
         "badge-heart",
         "badge-clock",
+        "badge-geschenk",
+        "badge-zahlung",
+        "badge-fragen",
         "sym-none",
         "sym-moon",
         "sym-heart",
