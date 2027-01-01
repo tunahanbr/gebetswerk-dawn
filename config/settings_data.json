@@ -123,6 +123,7 @@
     "show_cart_note": false,
     "free_shipping_de_threshold_cents": 4000,
     "cart_drawer_collection": "",
+    "aktion_an": true,
     "hidden_product_handles": "aufpreise,gebetskette",
     "content_for_index": [],
     "blocks": {
